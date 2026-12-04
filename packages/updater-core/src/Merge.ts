@@ -31,7 +31,7 @@ namespace ServerProperties {
   export function parse(str: string) {
     const properties: Record<string, string> = {};
     for (const line of str.split('\n')) {
-      const result = line.match(/^\s*(?!#)(?<key>[^=]+)=(?<value>[^\#]*)/);
+      const result = line.match(/^\s*(?!#)(?<key>[^=]+)=(?<value>[^#]*)/);
       if (!result?.groups) continue;
       const { key, value } = result.groups;
       if (!key || !value) continue;

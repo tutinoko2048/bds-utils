@@ -140,7 +140,7 @@ export class Installer {
         result = true;
         const info = ITEM[1];
         if (item.isDirectory()) {
-          this.scanDir(base, relPath, tracker);
+          await this.scanDir(base, relPath, tracker);
           continue;
         } else {
           if (info.onFile) result = info.onFile(newPath, this.cacheManager.serverFolder);
@@ -158,7 +158,7 @@ export class Installer {
             tracker.startProcessing(item.name);
             try {
               await safeCopy(newPath, oldPath);
-              tracker.completeItem(item.name, 'REPLACE');
+              tracker.completeItem(item.name);
             } catch (err: any) {
               const errorMsg = `Failed to replace ${item.name}: ${err.message}`;
               tracker.errorItem(item.name, errorMsg);
@@ -170,7 +170,7 @@ export class Installer {
         // keep
         tracker.addItem(ITEM![0], 'KEEP');
         // KEEPは即座に完了
-        tracker.completeItem(ITEM![0], 'KEEP');
+        tracker.completeItem(ITEM![0]);
       } else {
         // merge
         tracker.addItem(ITEM![0], 'MERGE');
@@ -180,7 +180,7 @@ export class Installer {
             try {
               const value = await result;
               await fs.writeFile(oldPath, value);
-              tracker.completeItem(ITEM![0], 'MERGE');
+              tracker.completeItem(ITEM![0]);
             } catch (err: any) {
               const errorMsg = `Failed to merge ${item.name}: ${err.message}`;
               tracker.errorItem(ITEM![0], errorMsg);

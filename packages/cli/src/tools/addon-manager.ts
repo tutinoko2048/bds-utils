@@ -7,7 +7,7 @@ import { Addon, AddonType, BedrockServer, PackData, Uuid } from '../server';
 import { selectWorldPrompt } from '../prompts';
 import { normalizeVersion } from '../util';
 
-const orange = (str: unknown) => `\x1b[38;5;214m${str}\x1b[0m`;
+const orange = (str: string) => `\x1b[38;5;214m${str}\x1b[0m`;
 
 export async function addonManager(cwd: string): Promise<void> {
   console.log(pc.bold(orange('📦  Addon Manager')));

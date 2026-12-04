@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import pc from 'picocolors';
-import { formatPath, tryReadFileSync } from '../util';
+import { tryReadFileSync } from '../util';
 import { LevelDat } from './level-dat';
 import { AddonManager } from './addon';
 

@@ -1,7 +1,4 @@
-import * as fs from 'node:fs';
 import * as path from 'node:path';
-import * as readline from 'readline/promises';
-import { spawn } from 'node:child_process';
 import { Logger } from './Logger';
 import { BedrockDedicatedServer } from './BedrockDedicatedServer';
 
@@ -14,7 +11,7 @@ class VanillaBedrockDedicatedServer extends BedrockDedicatedServer {
 }
 
 const server = new VanillaBedrockDedicatedServer();
-server.start();
+void server.start();
 setTimeout(() => {
-  server.stop();
+  void server.stop();
 }, 3_000);

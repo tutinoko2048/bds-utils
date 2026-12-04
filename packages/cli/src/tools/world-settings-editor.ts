@@ -79,7 +79,7 @@ export async function worldSettingsEditor(cwd: string): Promise<void> {
   }
 
   const experimentChoices: Choice<string>[] = [...experimentStates.entries()]
-    .toSorted(([_, x]) => (x.isRemoved ? 1 : -1))
+    .toSorted(([, x]) => (x.isRemoved ? 1 : -1))
     .map(([key, exp]) => ({
       name: exp.name + (exp.isRemoved ? pc.dim(' (removed)') : ''),
       value: key,

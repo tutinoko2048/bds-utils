@@ -22,7 +22,7 @@ export abstract class BedrockDedicatedServer {
       if (this.stopExpires > Date.now()) return;
       if (!this.alive) {
         this.logger.warn('Server is dead, exit code is', this.process?.exitCode, 'restarting...');
-        this.restart();
+        void this.restart();
       }
     }, 3000);
   }

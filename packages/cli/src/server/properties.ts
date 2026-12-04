@@ -1,6 +1,4 @@
 import * as fs from 'node:fs';
-import pc from 'picocolors';
-import { formatPath } from '../util';
 
 export class ServerProperties {
   private properties!: Record<string, string | number | boolean | undefined>;

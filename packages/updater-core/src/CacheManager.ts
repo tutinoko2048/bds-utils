@@ -53,7 +53,9 @@ export class CacheManager {
       try {
         this.cache = JSON.parse(fs.readFileSync(this.cacheFile, 'utf8'));
       } catch (error) {
-        throw new Error(`Failed to load cache file, try deleting .launcher-cache/cache.json`);
+        throw new Error(`Failed to load cache file, try deleting .launcher-cache/cache.json`, {
+          cause: error,
+        });
       }
     }
   }

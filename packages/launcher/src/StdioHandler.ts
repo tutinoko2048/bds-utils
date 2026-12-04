@@ -2,13 +2,9 @@ import pc from 'picocolors';
 import { EventEmitter } from 'node:events';
 import * as Stream from 'node:stream';
 import readline from 'node:readline';
-import tty from 'node:tty';
 import type { BedrockDedicatedServer } from './BedrockDedicatedServer';
 
 interface StdioEventMap {}
-
-const lineRegex =
-  /(?:NO LOG FILE! - )*\[(?<date>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}:\d{3}) (?<level>\w+)\] (?<body>.*)/;
 
 export class StdioHandler extends EventEmitter<StdioEventMap> {
   private incompleteLine = '';
@@ -40,7 +36,7 @@ export class StdioHandler extends EventEmitter<StdioEventMap> {
 
       const promise = this.processIncomingChunk(rawChunk.toString());
       this.waiters.add(promise);
-      promise.then(() => this.waiters.delete(promise));
+      void promise.then(() => this.waiters.delete(promise));
     });
   }
 

@@ -39,7 +39,7 @@ export class FileProgressTracker {
     }
   }
 
-  completeItem(name: string, type: 'REPLACE' | 'KEEP' | 'MERGE'): void {
+  completeItem(name: string): void {
     const item = this.items.get(name);
     if (item) {
       item.status = 'completed';
