@@ -80,7 +80,7 @@ async function selectTool(): Promise<void> {
 
   console.log();
 
-  await tool(options.cwd);
+  await tool(options.cwd, options.debug);
 }
 
 export interface CommandOptions {

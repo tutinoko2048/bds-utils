@@ -14,6 +14,7 @@ import {
   formatError,
   formatInfo,
   Action,
+  type UpdaterOptions,
 } from './cli';
 
 enum SwitchVersionReason {
@@ -150,8 +151,11 @@ class ServerUpdater {
   }
 }
 
-export async function main(): Promise<number> {
-  const options = parseCliArgs();
+/**
+ * @param options 省略時は process.argv をパースする。他のCLIから呼ぶ場合は渡すこと
+ * (呼び出し元のargvを再パースすると未知のオプションで落ちるため)
+ */
+export async function main(options: UpdaterOptions = parseCliArgs()): Promise<number> {
   const resolvedCwd = path.resolve(options.cwd);
 
   console.log(pc.bold(pc.cyan('🚀 Bedrock Server Updater')));
