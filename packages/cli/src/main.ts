@@ -4,9 +4,15 @@ import * as path from 'node:path';
 import { Command } from 'commander';
 import { select } from '@inquirer/prompts';
 import pc from 'picocolors';
-import { worldSettingsEditor, serverUpdater, levelDatRestorer, addonManager, scriptPermissionsEditor } from './tools';
+import {
+  worldSettingsEditor,
+  serverUpdater,
+  levelDatRestorer,
+  addonManager,
+  scriptPermissionsEditor,
+} from './tools';
 
-import packageJson from '../package.json' with { type: "json" };
+import packageJson from '../package.json' with { type: 'json' };
 
 const program = createProgram();
 program.parse(process.argv);
@@ -14,7 +20,7 @@ program.parse(process.argv);
 const { cwd, debug } = program.opts();
 const options: CommandOptions = {
   cwd: path.resolve(cwd),
-  debug
+  debug,
 };
 
 console.log(pc.bold(pc.whiteBright(`bds-utils v${packageJson.version}\n`)));
@@ -42,12 +48,12 @@ async function selectTool(): Promise<void> {
       {
         name: '🚀  Server Updater',
         description: 'Update or switch the version of Bedrock Server',
-        value: serverUpdater
+        value: serverUpdater,
       },
       {
         name: '📦  Addon Manager',
         description: 'Manage addons for Bedrock Server',
-        value: addonManager
+        value: addonManager,
       },
       {
         name: '🌏  World Settings Editor',
@@ -67,8 +73,8 @@ async function selectTool(): Promise<void> {
       {
         name: '❌  Exit',
         description: 'Exit this program',
-        value: () => process.exit()
-      }
+        value: () => process.exit(),
+      },
     ],
   });
 
@@ -89,8 +95,7 @@ function createProgram() {
     .version(packageJson.version, '-v --version')
     .helpOption('-h, --help', 'Show this help message')
     .option('-d, --debug', 'Enable debug mode')
-    .option('-c, --cwd <path>', 'Set the working directory', process.cwd())
+    .option('-c, --cwd <path>', 'Set the working directory', process.cwd());
 
   return command;
 }
-

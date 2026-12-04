@@ -19,7 +19,7 @@ export async function levelDatRestorer(cwd: string): Promise<void> {
     console.log(pc.red('Action aborted.'));
     return;
   }
-  
+
   world.levelDat.restore();
 
   console.log();

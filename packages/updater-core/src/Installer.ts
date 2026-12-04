@@ -14,16 +14,15 @@ import { safeCopy } from './utils/fsExtra';
 import { ProgressBar } from './progress';
 import { FileProgressTracker } from './file-progress';
 
-
 const KEEP_ITEMS: [string, MergeInfo][] = [
   ['allowlist.json', {}],
   ['permissions.json', {}],
   ['whitelist.json', {}],
   ['server.properties', serverPropertiesMerger],
-  ['config/default/permissions.json', permissionsJsonMerger]
+  ['config/default/permissions.json', permissionsJsonMerger],
 ];
 
-KEEP_ITEMS.forEach(item => item[0] = path.normalize(item[0]));
+KEEP_ITEMS.forEach((item) => (item[0] = path.normalize(item[0])));
 
 export class Installer {
   constructor(private cacheManager: CacheManager) {}
@@ -34,7 +33,7 @@ export class Installer {
 
   public static async install(version: VersionInfo, cacheManager: CacheManager): Promise<void> {
     const installer = new Installer(cacheManager);
-    
+
     if (cacheManager.isVersionCached(version.version)) {
       console.log(pc.yellow(`📦 Using cached version: ${version.version}`));
     } else {
@@ -54,7 +53,7 @@ export class Installer {
       await fs.chmod(bedrockServer, currentMode | fs.constants.S_IXUSR);
       console.log(pc.blue('\n🔧 Added execute permission to bedrock_server'));
     }
-    
+
     // Clear cache after successful installation
     console.log(pc.dim('\n🧹 Cleaning up cache...'));
     cacheManager.clearCache();
@@ -62,7 +61,7 @@ export class Installer {
 
   async downloadAndExtractServer(version: VersionInfo): Promise<void> {
     const platform = process.platform === 'win32' ? 'win' : 'linux';
-    const url = `https://www.minecraft.net/bedrockdedicatedserver/bin-${platform}${version.isPreview?'-preview':''}/bedrock-server-${version.version}.zip`;
+    const url = `https://www.minecraft.net/bedrockdedicatedserver/bin-${platform}${version.isPreview ? '-preview' : ''}/bedrock-server-${version.version}.zip`;
 
     console.log(pc.dim(`URL: ${url}`));
     console.log();
@@ -74,7 +73,7 @@ export class Installer {
 
     const totalBytes = Number(res.headers.get('content-length'));
     const progressBar = new ProgressBar('📥 Downloading server', totalBytes);
-    
+
     let downloadedBytes = 0;
     const progressStream = new Transform({
       transform(chunk, _, cb) {
@@ -99,20 +98,16 @@ export class Installer {
           await fs.mkdir(path.dirname(filePath), { recursive: true });
 
           await pipeline(entry, createWriteStream(filePath));
-        }
+        };
 
-        processEntry().then(() => cb()).catch(cb);
-      }
+        processEntry()
+          .then(() => cb())
+          .catch(cb);
+      },
     });
 
     try {
-      await pipeline(
-        Readable.fromWeb(res.body),
-        progressStream,
-        unzip.Parse(),
-        writeStream,
-      );
-
+      await pipeline(Readable.fromWeb(res.body), progressStream, unzip.Parse(), writeStream);
     } finally {
       progressBar.stop();
     }
@@ -128,16 +123,16 @@ export class Installer {
     const basePath = path.join(base, paths);
     const promises: Promise<void>[] = [];
     const errors: string[] = [];
-    
+
     for (const item of await fs.readdir(basePath, { withFileTypes: true })) {
       const relPath = path.join(paths, item.name);
-      const newPath = path.join(base, relPath)
-      
+      const newPath = path.join(base, relPath);
+
       // Skip .VERSION file (used for cache management)
       if (item.name === '.VERSION') {
         continue;
       }
-      
+
       const ITEM = KEEP_ITEMS.find(([p]) => p.startsWith(relPath));
       // true: keep
       let result: true | undefined | Promise<string>;
@@ -155,7 +150,8 @@ export class Installer {
 
       const exists = await pathExists(oldPath);
 
-      if (result === undefined || !exists) { // replace
+      if (result === undefined || !exists) {
+        // replace
         tracker.addItem(item.name, 'REPLACE');
         promises.push(
           (async () => {
@@ -168,15 +164,15 @@ export class Installer {
               tracker.errorItem(item.name, errorMsg);
               errors.push(errorMsg);
             }
-          })()
+          })(),
         );
-
-      } else if (result === true) { // keep
+      } else if (result === true) {
+        // keep
         tracker.addItem(ITEM![0], 'KEEP');
         // KEEPは即座に完了
         tracker.completeItem(ITEM![0], 'KEEP');
-
-      } else { // merge
+      } else {
+        // merge
         tracker.addItem(ITEM![0], 'MERGE');
         promises.push(
           (async () => {
@@ -190,13 +186,13 @@ export class Installer {
               tracker.errorItem(ITEM![0], errorMsg);
               errors.push(errorMsg);
             }
-          })()
+          })(),
         );
       }
     }
 
     await Promise.all(promises);
-    
+
     if (errors.length > 0) {
       throw new Error(`Failed to update files:\n${errors.join('\n')}`);
     }

@@ -7,7 +7,7 @@ export class WorldManager {
 
   constructor(
     serverPath: string,
-    public readonly worldsPath: string
+    public readonly worldsPath: string,
   ) {
     for (const dirent of fs.readdirSync(this.worldsPath, { withFileTypes: true })) {
       if (!dirent.isDirectory()) continue;
@@ -21,7 +21,7 @@ export class WorldManager {
   }
 
   getWorld(name: string): World | undefined {
-    return this.worlds.find(world => world.name === name);
+    return this.worlds.find((world) => world.name === name);
   }
 
   getWorlds(): World[] {

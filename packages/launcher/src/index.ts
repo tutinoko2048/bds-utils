@@ -16,5 +16,5 @@ class VanillaBedrockDedicatedServer extends BedrockDedicatedServer {
 const server = new VanillaBedrockDedicatedServer();
 server.start();
 setTimeout(() => {
-  server.stop()
-}, 3_000)
+  server.stop();
+}, 3_000);

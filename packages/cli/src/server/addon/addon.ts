@@ -31,7 +31,7 @@ export class Addon {
   }
 
   get hasScript(): boolean {
-    return this.manifest.modules.some(module => module.type === 'script');
+    return this.manifest.modules.some((module) => module.type === 'script');
   }
 
   static async readManifest(dirent: fs.Dirent): Promise<Manifest> {
@@ -69,6 +69,6 @@ export class Addon {
       version: this.version,
       uuid: this.uuid,
       path: this.addonPath,
-    }
+    };
   }
 }

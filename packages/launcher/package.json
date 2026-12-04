@@ -6,7 +6,7 @@
     "test": "bun run src/index.ts"
   },
   "dependencies": {
-    "picocolors": "catalog:",
-    "dayjs": "^1.11.23"
+    "dayjs": "^1.11.23",
+    "picocolors": "catalog:"
   }
 }

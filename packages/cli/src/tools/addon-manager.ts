@@ -23,7 +23,7 @@ export async function addonManager(cwd: string): Promise<void> {
         name: 'Edit resource packs',
         value: () => editAddon(cwd, 'resource'),
       },
-    ]
+    ],
   });
 
   await action();
@@ -34,18 +34,18 @@ async function editAddon(serverPath: string, type: AddonType) {
   const world = await selectWorldPrompt(server);
   const addons = await world.addons.getAddons(type);
   const enabledPacks = world.addons.getEnabledPacks(type);
-  
+
   const choices = new Map<
     `${Uuid}@${string}`,
-    { name: string, value: { addon?: Addon, pack: PackData }, checked: boolean }
+    { name: string; value: { addon?: Addon; pack: PackData }; checked: boolean }
   >();
 
   for (const pack of enabledPacks) {
-    const addon = addons.find(addon => addon.equals(pack));
+    const addon = addons.find((addon) => addon.equals(pack));
     choices.set(`${pack.pack_id}@${normalizeVersion(pack.version)}`, {
       name: formatName(addon ?? pack, serverPath),
       value: { addon, pack },
-      checked: true
+      checked: true,
     });
   }
 
@@ -58,7 +58,7 @@ async function editAddon(serverPath: string, type: AddonType) {
         addon,
         pack: { pack_id: addon.uuid, version: addon.version },
       },
-      checked: false
+      checked: false,
     });
   }
 
@@ -72,18 +72,23 @@ async function editAddon(serverPath: string, type: AddonType) {
       icon: {
         checked: ` ${pc.green(figures.tick)} `,
         unchecked: ` ${pc.red(figures.cross)} `,
-      }
+      },
     },
-    pageSize: choices.size
+    pageSize: choices.size,
   });
 
-  world.addons.setEnabledPacks(type, result.map(r => r.pack));
+  world.addons.setEnabledPacks(
+    type,
+    result.map((r) => r.pack),
+  );
   world.addons.saveEnabledPacks(type);
 
   console.log('\n=== Pack Stack ===');
-  console.log(result.map((value, i) => (
-    `${i + 1}. ${formatName(value.addon ?? value.pack, serverPath)}`
-  )).join('\n'))
+  console.log(
+    result
+      .map((value, i) => `${i + 1}. ${formatName(value.addon ?? value.pack, serverPath)}`)
+      .join('\n'),
+  );
 
   console.log(`\n${pc.green('Successfully saved enabled packs!')}`);
 }

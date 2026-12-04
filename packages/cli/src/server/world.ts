@@ -13,7 +13,7 @@ export class World {
 
   constructor(
     serverPath: string,
-    public readonly worldPath: string
+    public readonly worldPath: string,
   ) {
     // console.log(
     //   pc.dim(`[World] World loaded from: ${formatPath(serverPath, this.worldPath)}`)
@@ -28,11 +28,7 @@ export class World {
   }
 
   static isWorldDirectory(dir: string): boolean {
-    const paths: string[] = [
-      'db',
-      'level.dat',
-      'level.dat_old'
-    ];
+    const paths: string[] = ['db', 'level.dat', 'level.dat_old'];
     return paths.every((p) => fs.existsSync(path.join(dir, p)));
   }
 }

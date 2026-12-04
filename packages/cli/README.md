@@ -3,9 +3,11 @@
 Utility CLI tool for Bedrock Dedicated Server
 
 ## requirements
+
 - Node.js 22.12.0 or later
 
 ## features
+
 - World Settings Editor
   - Toggle experimental features, including custom experiment keys
 - Script Permissions Editor
@@ -14,4 +16,4 @@ Utility CLI tool for Bedrock Dedicated Server
 - Server Updater
 - Addon Manager
   - Add/remove addon to world
-  - Automatically detect script modules and add them to  `permissions.json`
+  - Automatically detect script modules and add them to `permissions.json`

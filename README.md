@@ -9,6 +9,7 @@ A collection of CLI tools for managing Bedrock Dedicated Server (BDS).
 A utility management tool for Bedrock Dedicated Server.
 
 **Features:**
+
 - 🚀 Server Updater - Update or switch the version of Bedrock Dedicated Server ([details](#bds-updater))
 - 📦 Addon Manager - Enable/disable addons for worlds
 - 🌏 World Settings Editor - Edit world settings and experimental features (custom experiment keys supported)
@@ -18,6 +19,7 @@ A utility management tool for Bedrock Dedicated Server.
 **Installation:**
 
 Via npm (requires Node.js 22.12.0 or later):
+
 ```bash
 npm install -g @bds-utils/cli
 ```
@@ -26,11 +28,13 @@ Or download the executable directly:
 https://github.com/tutinoko2048/bds-utils/releases
 
 **Usage:**
+
 ```bash
 bds-utils
 ```
 
 With specifying the server path:
+
 ```bash
 bds-utils -c <path-to-server>
 ```
@@ -42,6 +46,7 @@ bds-utils -c <path-to-server>
 A CLI tool for updating Bedrock Dedicated Server.
 
 **Features:**
+
 - Check for the latest BDS version
 - Download and install the latest version
 - Switch between versions
@@ -49,6 +54,7 @@ A CLI tool for updating Bedrock Dedicated Server.
 **Installation:**
 
 Via npm (requires Node.js 22.12.0 or later):
+
 ```bash
 npm install -g bds-updater
 ```
@@ -56,6 +62,7 @@ npm install -g bds-updater
 Or download the executable directly: https://github.com/tutinoko2048/bds-utils/releases/latest
 
 Or using bun:
+
 ```bash
 bunx bds-updater
 ```
@@ -63,6 +70,7 @@ bunx bds-updater
 **Usage:**
 
 Via installed package:
+
 ```bash
 bds-updater
 ```

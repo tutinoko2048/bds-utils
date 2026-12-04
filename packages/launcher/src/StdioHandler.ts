@@ -7,11 +7,12 @@ import type { BedrockDedicatedServer } from './BedrockDedicatedServer';
 
 interface StdioEventMap {}
 
-const lineRegex = /(?:NO LOG FILE! - )*\[(?<date>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}:\d{3}) (?<level>\w+)\] (?<body>.*)/;
+const lineRegex =
+  /(?:NO LOG FILE! - )*\[(?<date>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}:\d{3}) (?<level>\w+)\] (?<body>.*)/;
 
 export class StdioHandler extends EventEmitter<StdioEventMap> {
   private incompleteLine = '';
-  private  readonly waiters = new Set<Promise<void>>();
+  private readonly waiters = new Set<Promise<void>>();
   /** Previous line saved to not spam to the console */
   private readonly previous = { message: '', count: 0 };
 
@@ -23,18 +24,18 @@ export class StdioHandler extends EventEmitter<StdioEventMap> {
     // process.stdin.setRawMode(true);
     this.readline = readline.createInterface({
       input: process.stdin,
-      output: process.stdout
+      output: process.stdout,
     });
-    this.readline.on('line', input => {
+    this.readline.on('line', (input) => {
       // console.log('input', input)
-      this.server.process?.stdin.write(input)
+      this.server.process?.stdin.write(input);
     });
   }
 
   listen(std: Stream.Readable) {
     std.setEncoding('utf-8');
     std.on('data', async (rawChunk) => {
-      if (this.waiters.size) await new Promise(r => setTimeout(r, 1000));
+      if (this.waiters.size) await new Promise((r) => setTimeout(r, 1000));
       for (const waiter of this.waiters) await waiter;
 
       const promise = this.processIncomingChunk(rawChunk.toString());
@@ -45,11 +46,12 @@ export class StdioHandler extends EventEmitter<StdioEventMap> {
 
   async processIncomingChunk(chunk: string) {
     for (const raw of this.splitLines(chunk)) {
-      const match = raw.match(/^[^\s]+\s(?<time>[\d:]+)\s(?<level>\w+)\]\s?(?:\[(?<type>\w+)\])?\s?(?<message>[\s\S]+)/);
+      const match = raw.match(
+        /^[^\s]+\s(?<time>[\d:]+)\s(?<level>\w+)\]\s?(?:\[(?<type>\w+)\])?\s?(?<message>[\s\S]+)/,
+      );
 
       if (!match || !match.groups) {
-        
-        this.readline.write(raw)
+        this.readline.write(raw);
         // this.monitoring.request('log', {
         //   source: 'mc',
         //   type: 'Unknown',
@@ -63,10 +65,10 @@ export class StdioHandler extends EventEmitter<StdioEventMap> {
           level,
           message,
           type: type ?? 'Server',
-          color: pc.white//LogLevelColors[level] ?? LogLevelColors.INFO,
-        }
+          color: pc.white, //LogLevelColors[level] ?? LogLevelColors.INFO,
+        };
 
-        await this.writeLogLine(log as LogLine)
+        await this.writeLogLine(log as LogLine);
       }
     }
   }
@@ -89,34 +91,34 @@ export class StdioHandler extends EventEmitter<StdioEventMap> {
   splitLines(chunk: string) {
     const lines = chunk
       .split(/\n\[/g) // Every actual log line starts with [timestamp]
-      .map(l => l.replace(/\r/g, '')) // Consistent line ending
+      .map((l) => l.replace(/\r/g, '')) // Consistent line ending
       .map((line, index, array) => {
-        const n = line.replace(/\n+$/, '') // Trim line
+        const n = line.replace(/\n+$/, ''); // Trim line
 
         // Check if last line in chunk
         if (index + 1 === array.length) {
           if (n === line) {
             // No line ending = incopmlete line, chunk can separate them sometimes
             // Save to use later
-            this.incompleteLine += n
-            return ''
+            this.incompleteLine += n;
+            return '';
           }
         }
 
         // First line, check if preserved incomplete prev line exists
         if (index === 0 && this.incompleteLine) {
           // Use preserved
-          const result = this.incompleteLine + n
-          this.incompleteLine = ''
+          const result = this.incompleteLine + n;
+          this.incompleteLine = '';
 
-          return result
+          return result;
         }
 
-        return n
+        return n;
       })
       // Exclude empty lines
-      .filter(e => e)
-    return lines
+      .filter((e) => e);
+    return lines;
   }
 }
 

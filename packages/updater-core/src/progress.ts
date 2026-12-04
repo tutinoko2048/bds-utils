@@ -15,7 +15,7 @@ export class ProgressBar {
         clearOnComplete: true,
         stopOnComplete: true,
       },
-      cliProgress.Presets.shades_classic
+      cliProgress.Presets.shades_classic,
     );
 
     this.progressBar.start(total, 0);

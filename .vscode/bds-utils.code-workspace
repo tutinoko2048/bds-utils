@@ -2,27 +2,27 @@
   "folders": [
     {
       "name": "CLI",
-      "path": "../packages/cli"
+      "path": "../packages/cli",
     },
     {
       "name": "Updater",
-      "path": "../packages/updater-core"
+      "path": "../packages/updater-core",
     },
     {
       "name": "Updater CLI",
-      "path": "../packages/updater-cli"
+      "path": "../packages/updater-cli",
     },
     {
       "name": "Updater Executable",
-      "path": "../packages/updater-executable"
+      "path": "../packages/updater-executable",
     },
     {
       "name": "Launcher",
-      "path": "../packages/launcher"
+      "path": "../packages/launcher",
     },
     {
       "name": "Repository",
-      "path": ".."
-    }
-  ]
+      "path": "..",
+    },
+  ],
 }

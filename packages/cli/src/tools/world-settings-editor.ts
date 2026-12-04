@@ -5,10 +5,7 @@ import pc from 'picocolors';
 import { BedrockServer } from '../server';
 import { selectWorldPrompt } from '../prompts';
 
-const ignoredExperimentsKey = new Set([
-  'experiments_ever_used',
-  'saved_with_toggled_experiments'
-]);
+const ignoredExperimentsKey = new Set(['experiments_ever_used', 'saved_with_toggled_experiments']);
 
 const EDUCATION_FEATURE_KEY = 'educationFeaturesEnabled';
 const CUSTOM_KEYS_CHOICE = '__custom_keys__';
@@ -66,7 +63,7 @@ export async function worldSettingsEditor(cwd: string): Promise<void> {
       experimentStates.set(key, {
         name: listEntry ? listEntry.name : key,
         defaultValue: tag.valueOf() === 1, // use current value
-        isRemoved: listEntry ? listEntry.isRemoved : true // treat as removed if not in list
+        isRemoved: listEntry ? listEntry.isRemoved : true, // treat as removed if not in list
       });
     }
   }
@@ -77,19 +74,19 @@ export async function worldSettingsEditor(cwd: string): Promise<void> {
 
     experimentStates.set(key, {
       name: exp.name,
-      defaultValue: false // treat as "false" if not exist in tag
+      defaultValue: false, // treat as "false" if not exist in tag
     });
   }
 
   const experimentChoices: Choice<string>[] = [...experimentStates.entries()]
-    .toSorted(([_, x]) => x.isRemoved ? 1 : -1)
+    .toSorted(([_, x]) => (x.isRemoved ? 1 : -1))
     .map(([key, exp]) => ({
       name: exp.name + (exp.isRemoved ? pc.dim(' (removed)') : ''),
       value: key,
       checked: exp.defaultValue,
       description: exp.isRemoved
         ? `${pc.yellow(figures.warning)}  ${pc.dim(pc.italic(`This experiment has been removed in the current version: ${LAST_UPDATED_VERSION}`))}`
-        : undefined
+        : undefined,
     }));
 
   const checkedKeys = await checkbox({
@@ -99,7 +96,7 @@ export async function worldSettingsEditor(cwd: string): Promise<void> {
       {
         name: 'Minecraft Education Features',
         value: EDUCATION_FEATURE_KEY,
-        checked: root.get<ByteTag>(EDUCATION_FEATURE_KEY)?.valueOf() === 1
+        checked: root.get<ByteTag>(EDUCATION_FEATURE_KEY)?.valueOf() === 1,
       },
       new Separator(pc.whiteBright('--- Experiments ---')),
       ...experimentChoices,
@@ -107,25 +104,25 @@ export async function worldSettingsEditor(cwd: string): Promise<void> {
       {
         name: 'Add custom experiment keys...',
         value: CUSTOM_KEYS_CHOICE,
-        checked: false
-      }
+        checked: false,
+      },
     ],
     theme: {
       icon: {
-        checked: ` ${(pc.green(figures.tick))} `,
-        unchecked: ` ${(pc.red(figures.cross))} `,
-      }
+        checked: ` ${pc.green(figures.tick)} `,
+        unchecked: ` ${pc.red(figures.cross)} `,
+      },
     },
     loop: false,
-    pageSize: experimentStates.size + 5
+    pageSize: experimentStates.size + 5,
   });
 
   // custom keys for experiments not in the list yet
   const customKeys = checkedKeys.includes(CUSTOM_KEYS_CHOICE)
     ? (await input({ message: 'Experiment keys to enable (comma-separated):' }))
-      .split(',')
-      .map(key => key.trim())
-      .filter(key => key && !ignoredExperimentsKey.has(key))
+        .split(',')
+        .map((key) => key.trim())
+        .filter((key) => key && !ignoredExperimentsKey.has(key))
     : [];
 
   // common settings

@@ -17,14 +17,14 @@ const c = {
 export class Logger {
   constructor(
     private readonly prefix: string,
-    private readonly color: keyof typeof c = 'white'
+    private readonly color: keyof typeof c = 'white',
   ) {}
 
   log(...message: unknown[]) {
     console.log(
       c.white(`[${this.date()} LOG]`),
       c[this.color](`[${this.prefix}]`),
-      c.gray(message.map(String).join(' '))
+      c.gray(message.map(String).join(' ')),
     );
   }
 
@@ -32,7 +32,7 @@ export class Logger {
     console.info(
       c.white(`[${this.date()} INFO]`),
       c[this.color](`[${this.prefix}]`),
-      c.white(message.map(String).join(' '))
+      c.white(message.map(String).join(' ')),
     );
   }
 
@@ -40,7 +40,7 @@ export class Logger {
     console.error(
       c.red(`[${this.date()} ERROR]`),
       c[this.color](`[${this.prefix}]`),
-      c.red(message.map(String).join(' '))
+      c.red(message.map(String).join(' ')),
     );
   }
 
@@ -48,7 +48,7 @@ export class Logger {
     console.warn(
       c.yellow(`[${this.date()} WARN]`),
       c[this.color](`[${this.prefix}]`),
-      c.yellow(message.map(String).join(' '))
+      c.yellow(message.map(String).join(' ')),
     );
   }
 
@@ -56,7 +56,7 @@ export class Logger {
     console.debug(
       c.magenta(`[${this.date()} DEBUG]`),
       c[this.color](`[${this.prefix}]`),
-      c.gray(message.map(String).join(' '))
+      c.gray(message.map(String).join(' ')),
     );
   }
 

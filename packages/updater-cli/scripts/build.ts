@@ -17,11 +17,11 @@ await currentPackageFile.write(JSON.stringify(currentPackageJson, null, 2) + '\n
 console.log(`Version updated to ${corePackageJson.version}`);
 
 await Bun.build({
-  entrypoints: ["src/main.ts"],
-  outdir: "dist",
-  target: "node",
-  format: "esm",
-  packages: "external",
+  entrypoints: ['src/main.ts'],
+  outdir: 'dist',
+  target: 'node',
+  format: 'esm',
+  packages: 'external',
 });
 
-console.log("Build completed.");
+console.log('Build completed.');

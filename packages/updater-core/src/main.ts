@@ -52,10 +52,16 @@ class ServerUpdater {
     });
 
     if (updateAvailable) {
-      console.log(formatInfo(`New version available: ${pc.bold(latestVersion)} ${pc.dim(`(current: ${this.cacheManager.getVersion()})`)}`));
+      console.log(
+        formatInfo(
+          `New version available: ${pc.bold(latestVersion)} ${pc.dim(`(current: ${this.cacheManager.getVersion()})`)}`,
+        ),
+      );
     } else {
       console.log(
-        formatSuccess(`Bedrock server is up to date! ${pc.dim(`(${this.cacheManager.getVersion()})`)}`)
+        formatSuccess(
+          `Bedrock server is up to date! ${pc.dim(`(${this.cacheManager.getVersion()})`)}`,
+        ),
       );
     }
     console.log();
@@ -68,7 +74,9 @@ class ServerUpdater {
       case Action.Switch:
         const versionInfo = await askVersion(this.versionList!);
         console.log(
-          formatInfo(`Selected: ${versionInfo.version}${versionInfo.isPreview ? ' (preview)' : ''}`)
+          formatInfo(
+            `Selected: ${versionInfo.version}${versionInfo.isPreview ? ' (preview)' : ''}`,
+          ),
         );
         await this.switchVersion(versionInfo, SwitchVersionReason.Switch);
         break;
@@ -96,7 +104,9 @@ class ServerUpdater {
 
     console.log('');
     console.log(
-      formatInfo(`Installing ${versionInfo.version}${versionInfo.isPreview ? ' (preview)' : ''}...`)
+      formatInfo(
+        `Installing ${versionInfo.version}${versionInfo.isPreview ? ' (preview)' : ''}...`,
+      ),
     );
 
     await Installer.install(versionInfo, this.cacheManager);
@@ -109,8 +119,8 @@ class ServerUpdater {
       formatSuccess(
         `Successfully ${reason}: ${pc.dim(oldVersion)} → ${pc.bold(versionInfo.version)}${
           versionInfo.isPreview ? pc.yellow(' (preview)') : ''
-        }`
-      )
+        }`,
+      ),
     );
   }
 
@@ -118,18 +128,21 @@ class ServerUpdater {
     this.init();
     if (this.cacheManager.getLicense()) return;
     const result = await askLicense();
-    if (!result) throw new Error('\nYou must agree to the EULA and Privacy Statement to use the server');
+    if (!result)
+      throw new Error('\nYou must agree to the EULA and Privacy Statement to use the server');
     this.cacheManager.setLicense(true);
   }
 
   async fetchBuildInfo(): Promise<ServerBuildInfo> {
     let res: Response;
     try {
-      res = await fetch('https://raw.githubusercontent.com/Bedrock-OSS/BDS-Versions/main/versions.json');
+      res = await fetch(
+        'https://raw.githubusercontent.com/Bedrock-OSS/BDS-Versions/main/versions.json',
+      );
     } catch (e: any) {
       throw new Error(e.message);
     }
-    
+
     if (!res.ok) {
       throw new Error(`Failed to fetch version information: ${res.status} ${res.statusText}`);
     }
@@ -155,12 +168,11 @@ export async function main(): Promise<number> {
     console.log('');
     console.log(pc.green('🎉 All done!'));
     return 0;
-
   } catch (err: any) {
     if (err.name === 'ExitPromptError') {
       process.exit(0);
     }
-    
+
     console.error('');
     console.error(formatError(err.message));
     if (options.debug) {

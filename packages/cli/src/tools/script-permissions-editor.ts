@@ -31,7 +31,7 @@ export async function scriptPermissionsEditor(cwd: string): Promise<void> {
 
   const filePath = path.join(cwd, 'config', 'default', 'permissions.json');
   const content = tryReadFileSync(filePath);
-  const permissions: PermissionsJson = content ? jsonc.parse(content) ?? {} : {};
+  const permissions: PermissionsJson = content ? (jsonc.parse(content) ?? {}) : {};
   const allowedModules = new Set(permissions.allowed_modules ?? []);
 
   // modules only in permissions.json come after the known ones
@@ -40,45 +40,47 @@ export async function scriptPermissionsEditor(cwd: string): Promise<void> {
   const checkedModules = await checkbox({
     message: 'Check script modules to allow:',
     choices: [
-      ...modules.map(name => ({
+      ...modules.map((name) => ({
         name,
         value: name,
-        checked: allowedModules.has(name)
+        checked: allowedModules.has(name),
       })),
       new Separator(pc.whiteBright('--- Other ---')),
       {
         name: 'Add custom modules...',
         value: CUSTOM_MODULES_CHOICE,
-        checked: false
-      }
+        checked: false,
+      },
     ],
     theme: {
       icon: {
-        checked: ` ${(pc.green(figures.tick))} `,
-        unchecked: ` ${(pc.red(figures.cross))} `,
-      }
+        checked: ` ${pc.green(figures.tick)} `,
+        unchecked: ` ${pc.red(figures.cross)} `,
+      },
     },
     loop: false,
-    pageSize: modules.length + 3
+    pageSize: modules.length + 3,
   });
 
   const customModules = checkedModules.includes(CUSTOM_MODULES_CHOICE)
     ? (await input({ message: 'Module names to allow (comma-separated):' }))
-      .split(',')
-      .map(name => name.trim())
-      .filter(Boolean)
+        .split(',')
+        .map((name) => name.trim())
+        .filter(Boolean)
     : [];
 
-  const allowed_modules = [...new Set([
-    ...checkedModules.filter(name => name !== CUSTOM_MODULES_CHOICE),
-    ...customModules
-  ])];
+  const allowed_modules = [
+    ...new Set([
+      ...checkedModules.filter((name) => name !== CUSTOM_MODULES_CHOICE),
+      ...customModules,
+    ]),
+  ];
 
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, JSON.stringify({ ...permissions, allowed_modules }, null, 2));
 
-  const added = allowed_modules.filter(name => !allowedModules.has(name));
-  const removed = [...allowedModules].filter(name => !allowed_modules.includes(name));
+  const added = allowed_modules.filter((name) => !allowedModules.has(name));
+  const removed = [...allowedModules].filter((name) => !allowed_modules.includes(name));
 
   console.log();
   for (const name of added) console.log(pc.greenBright(`+ ${name}`));

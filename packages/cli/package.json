@@ -1,6 +1,25 @@
 {
   "name": "@bds-utils/cli",
   "version": "1.0.0",
+  "description": "Utility CLI tool for Bedrock Dedicated Server",
+  "keywords": [
+    "bds",
+    "bedrock",
+    "minecraft",
+    "server"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tutinoko2048/bds-utils.git",
+    "directory": "packages/cli"
+  },
+  "bin": {
+    "bds-utils": "./dist/main.js"
+  },
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "scripts": {
     "start": "node dist/main.js -c ../../test",
@@ -13,6 +32,7 @@
     "dev": "bun src/main.ts -c ../../test --debug"
   },
   "dependencies": {
+    "@bds-utils/updater-core": "workspace:*",
     "@inquirer/figures": "^2.1.1",
     "@inquirer/prompts": "catalog:",
     "@serenityjs/binarystream": "^3.1.0",
@@ -21,29 +41,9 @@
     "inquirer-sortable-checkbox": "^1.0.1",
     "jsonc-parser": "catalog:",
     "jszip": "^3.10.2",
-    "picocolors": "catalog:",
-    "@bds-utils/updater-core": "workspace:*"
+    "picocolors": "catalog:"
   },
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/tutinoko2048/bds-utils.git",
-    "directory": "packages/cli"
-  },
-  "bin": {
-    "bds-utils": "./dist/main.js"
-  },
-  "description": "Utility CLI tool for Bedrock Dedicated Server",
   "engines": {
     "node": ">=22.12.0"
-  },
-  "keywords": [
-    "minecraft",
-    "bedrock",
-    "server",
-    "bds"
-  ],
-  "files": [
-    "dist"
-  ]
+  }
 }

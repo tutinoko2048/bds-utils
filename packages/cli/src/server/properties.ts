@@ -4,10 +4,10 @@ import { formatPath } from '../util';
 
 export class ServerProperties {
   private properties!: Record<string, string | number | boolean | undefined>;
-  
+
   constructor(
     serverPath: string,
-    public readonly filePath: string
+    public readonly filePath: string,
   ) {
     const data = fs.readFileSync(this.filePath, 'utf-8');
     this.properties = this.parseProperties(data);
@@ -22,17 +22,17 @@ export class ServerProperties {
 
   private parseValue(value: string): string | number | boolean | undefined {
     const trimmed = value.trim();
-    
+
     if (trimmed === '') return undefined;
-    
+
     if (trimmed.toLowerCase() === 'true') return true;
     if (trimmed.toLowerCase() === 'false') return false;
-    
+
     if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
       const num = Number(trimmed);
       if (!isNaN(num)) return num;
     }
-    
+
     return trimmed;
   }
 

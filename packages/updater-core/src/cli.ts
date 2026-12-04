@@ -12,20 +12,25 @@ export interface UpdaterOptions {
 
 export function createProgram(): Command {
   const program = new Command();
-  
+
   program
     .name('bds-updater')
-    .description(`🏗️   ${pc.bold(pc.cyan('Bedrock Server Updater'))} - Update and manage Minecraft Bedrock Dedicated Server`)
+    .description(
+      `🏗️   ${pc.bold(pc.cyan('Bedrock Server Updater'))} - Update and manage Minecraft Bedrock Dedicated Server`,
+    )
     .version(packageJson.version, '-v --version')
     .option('-c, --cwd <path>', 'Set the working directory', process.cwd())
     .option('--debug', 'Enable debug mode', false)
     .helpOption('-h, --help', 'Show this help message')
-    .addHelpText('after', [
-      `${pc.bold('Examples:')}`,
-      `  bds-updater`,
-      `  bds-updater --cwd /path/to/server`,
-      `  bds-updater -c "C:\\MinecraftServer" --debug`
-    ].join('\n'));
+    .addHelpText(
+      'after',
+      [
+        `${pc.bold('Examples:')}`,
+        `  bds-updater`,
+        `  bds-updater --cwd /path/to/server`,
+        `  bds-updater -c "C:\\MinecraftServer" --debug`,
+      ].join('\n'),
+    );
 
   return program;
 }
@@ -34,18 +39,22 @@ export function parseCliArgs(): UpdaterOptions {
   const program = createProgram();
   program.parse();
   const options = program.opts();
-  
+
   return {
     cwd: options.cwd,
-    debug: options.debug
+    debug: options.debug,
   };
 }
 
 export async function askLicense(): Promise<boolean> {
   console.log('');
   console.log(pc.yellow('📜 To use Minecraft Bedrock Server, you must agree to the following.'));
-  console.log(`- Minecraft End User License Agreement (EULA): ${pc.underline('https://minecraft.net/eula')}`);
-  console.log(`- Microsoft Privacy Statement: ${pc.underline('https://go.microsoft.com/fwlink/?LinkId=521839')}`);
+  console.log(
+    `- Minecraft End User License Agreement (EULA): ${pc.underline('https://minecraft.net/eula')}`,
+  );
+  console.log(
+    `- Microsoft Privacy Statement: ${pc.underline('https://go.microsoft.com/fwlink/?LinkId=521839')}`,
+  );
   console.log('');
 
   return await confirm({
@@ -80,7 +89,7 @@ export async function askAction(updateAvailable: boolean): Promise<Action> {
       name: '❌ Do nothing',
       value: Action.Nothing,
       description: 'Keep current version and exit',
-    }
+    },
   );
 
   return await select({

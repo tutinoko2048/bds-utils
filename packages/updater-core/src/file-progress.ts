@@ -1,11 +1,14 @@
 import pc from 'picocolors';
 
 export class FileProgressTracker {
-  private items: Map<string, { 
-    status: 'pending' | 'processing' | 'completed' | 'error', 
-    type: 'REPLACE' | 'KEEP' | 'MERGE',
-    message?: string 
-  }> = new Map();
+  private items: Map<
+    string,
+    {
+      status: 'pending' | 'processing' | 'completed' | 'error';
+      type: 'REPLACE' | 'KEEP' | 'MERGE';
+      message?: string;
+    }
+  > = new Map();
   private displayLines: number = 0;
   private animationFrame: number = 0;
   private animationTimer?: NodeJS.Timeout;
@@ -14,7 +17,9 @@ export class FileProgressTracker {
     // アニメーションタイマーを開始
     this.animationTimer = setInterval(() => {
       this.animationFrame = (this.animationFrame + 1) % 4;
-      const hasProcessing = Array.from(this.items.values()).some(item => item.status === 'processing');
+      const hasProcessing = Array.from(this.items.values()).some(
+        (item) => item.status === 'processing',
+      );
       if (hasProcessing) {
         this.updateDisplay();
       }
@@ -60,10 +65,10 @@ export class FileProgressTracker {
 
     const lines: string[] = [];
     // アルファベット順にソートしてから表示
-    const sortedItems = Array.from(this.items.entries()).sort(([nameA], [nameB]) => 
-      nameA.toLowerCase().localeCompare(nameB.toLowerCase())
+    const sortedItems = Array.from(this.items.entries()).sort(([nameA], [nameB]) =>
+      nameA.toLowerCase().localeCompare(nameB.toLowerCase()),
     );
-    
+
     for (const [name, item] of sortedItems) {
       const statusIcon = this.getStatusIcon(item.status);
       const typeTag = this.getTypeTag(item.type);
@@ -81,37 +86,52 @@ export class FileProgressTracker {
 
   private getStatusIcon(status: string): string {
     switch (status) {
-      case 'pending': return pc.gray('⚬');
+      case 'pending':
+        return pc.gray('⚬');
       case 'processing': {
         const spinners = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
         return pc.cyan(spinners[this.animationFrame % spinners.length]);
       }
-      case 'completed': return pc.green('✓');
-      case 'error': return pc.red('✗');
-      default: return '?';
+      case 'completed':
+        return pc.green('✓');
+      case 'error':
+        return pc.red('✗');
+      default:
+        return '?';
     }
   }
 
   private getTypeTag(type: 'REPLACE' | 'KEEP' | 'MERGE'): string {
     switch (type) {
-      case 'REPLACE': return pc.inverse(pc.gray(' REPLACE '));
-      case 'KEEP': return pc.inverse(pc.blue('  KEEP   '));
-      case 'MERGE': return pc.inverse(pc.yellow('  MERGE  '));
-      default: return pc.inverse(pc.white('   ???   '));
+      case 'REPLACE':
+        return pc.inverse(pc.gray(' REPLACE '));
+      case 'KEEP':
+        return pc.inverse(pc.blue('  KEEP   '));
+      case 'MERGE':
+        return pc.inverse(pc.yellow('  MERGE  '));
+      default:
+        return pc.inverse(pc.white('   ???   '));
     }
   }
 
-  private getNameColor(status: string, type: 'REPLACE' | 'KEEP' | 'MERGE'): (text: string) => string {
+  private getNameColor(
+    status: string,
+    type: 'REPLACE' | 'KEEP' | 'MERGE',
+  ): (text: string) => string {
     if (status === 'error') return pc.red;
     if (status === 'completed') return pc.green;
     if (status === 'processing') return pc.cyan;
-    
+
     // pending状態の場合、タイプに応じた色を適用
     switch (type) {
-      case 'REPLACE': return pc.gray;
-      case 'KEEP': return pc.blue;
-      case 'MERGE': return pc.yellow;
-      default: return pc.dim;
+      case 'REPLACE':
+        return pc.gray;
+      case 'KEEP':
+        return pc.blue;
+      case 'MERGE':
+        return pc.yellow;
+      default:
+        return pc.dim;
     }
   }
 

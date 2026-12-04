@@ -8,7 +8,7 @@ export abstract class BedrockDedicatedServer {
   abstract executable: string;
 
   public stdioHandler = new StdioHandler(this);
-  
+
   public logger: Logger = new Logger('Server');
 
   /** Server process */
@@ -19,10 +19,10 @@ export abstract class BedrockDedicatedServer {
   constructor() {
     setInterval(() => {
       if (!this.process) return;
-      if (this.stopExpires > Date.now()) return
+      if (this.stopExpires > Date.now()) return;
       if (!this.alive) {
-        this.logger.warn('Server is dead, exit code is', this.process?.exitCode, 'restarting...')
-        this.restart()
+        this.logger.warn('Server is dead, exit code is', this.process?.exitCode, 'restarting...');
+        this.restart();
       }
     }, 3000);
   }
@@ -32,7 +32,7 @@ export abstract class BedrockDedicatedServer {
   }
 
   async start(): Promise<void> {
-    this.logger.log('Starting server at', pc.blackBright(this.executable))
+    this.logger.log('Starting server at', pc.blackBright(this.executable));
     this.process = ChildProcess.spawn(this.executable, {
       cwd: path.join(process.cwd(), './'),
       stdio: 'pipe',
@@ -42,7 +42,7 @@ export abstract class BedrockDedicatedServer {
   }
 
   async stop(): Promise<void> {
-    return new Promise<void>(resolve => {
+    return new Promise<void>((resolve) => {
       if (!this.process) return resolve();
       if (this.process.exitCode !== null) return resolve();
       this.stopExpires = Date.now() + 1000 * 5;

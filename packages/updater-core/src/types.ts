@@ -1,7 +1,7 @@
 export type ServerBuildInfo = {
   windows: VersionList;
   linux: VersionList;
-}
+};
 
 export interface VersionList {
   stable: string;

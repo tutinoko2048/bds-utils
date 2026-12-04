@@ -2,20 +2,11 @@
   "name": "bds-updater",
   "version": "0.0.0",
   "description": "Bedrock Dedicated Server updater CLI tool",
-  "type": "module",
-  "bin": {
-    "bds-updater": "./dist/main.js"
-  },
-  "scripts": {
-    "build": "bun run scripts/build.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "bun src/main.ts -c ../../test --debug"
-  },
   "keywords": [
-    "minecraft",
-    "bedrock",
-    "server",
     "bds",
+    "bedrock",
+    "minecraft",
+    "server",
     "updater"
   ],
   "license": "MIT",
@@ -23,6 +14,15 @@
     "type": "git",
     "url": "https://github.com/tutinoko2048/bds-utils.git",
     "directory": "packages/updater-cli"
+  },
+  "bin": {
+    "bds-updater": "./dist/main.js"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "bun run scripts/build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun src/main.ts -c ../../test --debug"
   },
   "dependencies": {
     "@bds-utils/updater-core": "workspace:*"

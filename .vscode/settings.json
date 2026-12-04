@@ -1,5 +1,3 @@
 {
-  "git.branchProtection": [
-    "release"
-  ]
+  "git.branchProtection": ["release"]
 }

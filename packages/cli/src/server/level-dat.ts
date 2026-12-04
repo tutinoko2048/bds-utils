@@ -13,9 +13,9 @@ const nbtOptions = {
   name: false,
   type: false,
   varint: false,
-  endian: Endianness.Little
+  endian: Endianness.Little,
 };
- 
+
 export class LevelDat {
   private header!: LevelDatHeader;
   private data!: CompoundTag;
@@ -43,10 +43,11 @@ export class LevelDat {
 
     this.isLoaded = true;
   }
-  
+
   save() {
     if (!this.isLoaded) throw new Error('level.dat is not loaded');
-    if (!this.header || !this.data) throw new Error('Cannot save level.dat: missing header or data');
+    if (!this.header || !this.data)
+      throw new Error('Cannot save level.dat: missing header or data');
 
     const nbtStream = new BinaryStream();
     CompoundTag.write(nbtStream, this.data, nbtOptions);
@@ -64,10 +65,7 @@ export class LevelDat {
   restore() {
     console.log(pc.dim('[LevelDat] copying level.dat_old to level.dat...'));
 
-    fs.copyFileSync(
-      path.join(path.dirname(this.filePath), 'level.dat_old'),
-      this.filePath
-    );
+    fs.copyFileSync(path.join(path.dirname(this.filePath), 'level.dat_old'), this.filePath);
 
     this.isLoaded = false; // Reset loaded state to force reload next time
   }

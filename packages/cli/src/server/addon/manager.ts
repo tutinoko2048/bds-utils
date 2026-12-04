@@ -22,7 +22,8 @@ export class AddonManager {
   }
 
   isPackEnabled(addon: Addon): boolean {
-    const currentPacks = addon.type === 'behavior' ? this.enabledBehaviorPacks : this.enabledResourcePacks;
+    const currentPacks =
+      addon.type === 'behavior' ? this.enabledBehaviorPacks : this.enabledResourcePacks;
     return currentPacks.some((pack) => addon.equals(pack));
   }
 
@@ -52,9 +53,13 @@ export class AddonManager {
 
   async getAddons(type: AddonType) {
     if (type === 'behavior') {
-      return (await Promise.all([this.getDevelopmentBehaviorPacks(), this.getWorldBehaviorPacks()])).flat();
+      return (
+        await Promise.all([this.getDevelopmentBehaviorPacks(), this.getWorldBehaviorPacks()])
+      ).flat();
     } else {
-      return (await Promise.all([this.getDevelopmentResourcePacks(), this.getWorldResourcePacks()])).flat();
+      return (
+        await Promise.all([this.getDevelopmentResourcePacks(), this.getWorldResourcePacks()])
+      ).flat();
     }
   }
 
@@ -62,7 +67,7 @@ export class AddonManager {
     return await this.getDirectoryPacks(
       path.join(this.serverPath, 'development_behavior_packs'),
       'development',
-      'behavior'
+      'behavior',
     );
   }
 
@@ -70,22 +75,30 @@ export class AddonManager {
     return await this.getDirectoryPacks(
       path.join(this.serverPath, 'development_resource_packs'),
       'development',
-      'resource'
+      'resource',
     );
   }
 
   private async getWorldBehaviorPacks() {
-    return await this.getDirectoryPacks(path.join(this.worldPath, 'behavior_packs'), 'world', 'behavior');
+    return await this.getDirectoryPacks(
+      path.join(this.worldPath, 'behavior_packs'),
+      'world',
+      'behavior',
+    );
   }
 
   private async getWorldResourcePacks() {
-    return await this.getDirectoryPacks(path.join(this.worldPath, 'resource_packs'), 'world', 'resource');
+    return await this.getDirectoryPacks(
+      path.join(this.worldPath, 'resource_packs'),
+      'world',
+      'resource',
+    );
   }
 
   private async getDirectoryPacks(
     directory: string,
     location: AddonLocation,
-    type: AddonType
+    type: AddonType,
   ): Promise<Addon[]> {
     const packs: Addon[] = [];
     if (!fs.existsSync(directory)) return packs;
