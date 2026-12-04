@@ -1,5 +1,4 @@
 import { define } from 'gunshi';
-import { select } from '@inquirer/prompts';
 import { globalArgs, resolveOptions, runAction, type CommandOptions } from './shared';
 import { tools, type Tool } from './tools';
 
@@ -17,6 +16,8 @@ export const menuCommand = define({
 });
 
 async function selectTool(options: CommandOptions): Promise<void> {
+  // --help や --version では不要なので、メニューを出すときだけ読み込む
+  const { select } = await import('@inquirer/prompts');
   const tool = await select<Tool | null>({
     message: 'Select a tool to use:',
     choices: [

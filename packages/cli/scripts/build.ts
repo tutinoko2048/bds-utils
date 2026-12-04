@@ -5,6 +5,7 @@ await Bun.build({
   outdir: 'dist',
   target: 'node',
   format: 'esm',
+  splitting: true, // lazy() で読み込むコマンドを別チャンクに分ける
   external: Object.keys(packageJson.dependencies), // updater-coreを除外するため
 });
 

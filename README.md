@@ -39,6 +39,18 @@ With specifying the server path:
 bds-utils -c <path-to-server>
 ```
 
+Each tool can also be launched directly as a subcommand:
+
+| Command                      | Tool                      |
+| ---------------------------- | ------------------------- |
+| `bds-utils update`           | Server Updater            |
+| `bds-utils addon`            | Addon Manager             |
+| `bds-utils world`            | World Settings Editor     |
+| `bds-utils permissions`      | Script Permissions Editor |
+| `bds-utils restore-leveldat` | Level.dat Restorer        |
+
+Run `bds-utils --help` for all commands and options.
+
 ---
 
 ### bds-updater
