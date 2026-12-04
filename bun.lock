@@ -22,6 +22,7 @@
       },
       "dependencies": {
         "@bds-utils/updater-core": "workspace:*",
+        "@gunshi/plugin-completion": "catalog:",
         "@inquirer/figures": "^2.1.1",
         "@inquirer/prompts": "catalog:",
         "@serenityjs/binarystream": "^3.1.0",
@@ -87,6 +88,7 @@
     "vite": "catalog:",
   },
   "catalog": {
+    "@gunshi/plugin-completion": "^1.0.0-rc.13",
     "@inquirer/prompts": "^8.8.1",
     "gunshi": "^1.0.0-rc.13",
     "jsonc-parser": "^3.3.1",
@@ -110,6 +112,12 @@
     "@bds-utils/updater-executable": ["@bds-utils/updater-executable@workspace:packages/updater-executable"],
 
     "@blazediff/core": ["@blazediff/core@1.10.0", "", {}, "sha512-AOQff0zgR7cGsZL+4E7hVkmujoPUpm0J9xzWGWZj5wCjd3gmxESXAPfKyuzs93VdpQNFhHlBhfOjrcZ+XTERtQ=="],
+
+    "@bomb.sh/tab": ["@bomb.sh/tab@0.0.23", "", { "peerDependencies": { "cac": "^6.7.14 || ^7.0.0", "citty": "^0.1.6 || ^0.2.0", "commander": "^13.1.0 || ^14.0.0 || ^15.0.0" }, "optionalPeers": ["cac", "citty", "commander"], "bin": { "tab": "dist/bin/cli.mjs" } }, "sha512-EEVg7jd4zpc0RJLI/pMCvJ3PKCF1NGcgH8eXaJOKnnQU9EzwYmOnvaIZUErd5t3sVIEzIrA+QGwTCaeTVlG1zA=="],
+
+    "@gunshi/plugin": ["@gunshi/plugin@1.0.0-rc.13", "", {}, "sha512-ChhAPvxwEprkCKWxER5yiqjC3AAhT/HTt1P3aobk3Qz7MWTK20oQxekI+FwYNtrkb2NnYu7AKnPy2JZRROYcVQ=="],
+
+    "@gunshi/plugin-completion": ["@gunshi/plugin-completion@1.0.0-rc.13", "", { "dependencies": { "@bomb.sh/tab": "^0.0.23", "@gunshi/plugin": "1.0.0-rc.13" }, "peerDependencies": { "@gunshi/plugin-i18n": "1.0.0-rc.13" }, "optionalPeers": ["@gunshi/plugin-i18n"] }, "sha512-UUUSlwkrfPHFCdQh9MWgCa9UF4v/2ol2WlYLjJ+rdC7G9GvPK78f46RJ+ZZ/y8wuPuvi9LCJC3NY4rl2nUqORw=="],
 
     "@inquirer/ansi": ["@inquirer/ansi@2.1.1", "", {}, "sha512-WwCc5T9554vU/M3W6mztOJvZK/5RgMwQsGlSZSZpKA/H2IfsTWIPdn1WiS8+HHjhe3H0IsmQCXUlDbvGM6vvuA=="],
 

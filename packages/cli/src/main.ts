@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { cli } from 'gunshi';
+import completion from '@gunshi/plugin-completion';
 import { menuCommand } from './commands/menu';
 import { subCommands } from './commands/tools';
 
@@ -11,4 +12,5 @@ await cli(process.argv.slice(2), menuCommand, {
   version: packageJson.version,
   description: menuCommand.description,
   subCommands,
+  plugins: [completion()],
 });

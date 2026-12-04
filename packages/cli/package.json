@@ -33,6 +33,7 @@
   },
   "dependencies": {
     "@bds-utils/updater-core": "workspace:*",
+    "@gunshi/plugin-completion": "catalog:",
     "@inquirer/figures": "^2.1.1",
     "@inquirer/prompts": "catalog:",
     "@serenityjs/binarystream": "^3.1.0",

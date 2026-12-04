@@ -10,6 +10,7 @@
       "picocolors": "^1.1.1",
       "@inquirer/prompts": "^8.8.1",
       "gunshi": "^1.0.0-rc.13",
+      "@gunshi/plugin-completion": "^1.0.0-rc.13",
       "jsonc-parser": "^3.3.1",
       "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
       "vite-plus": "1.8.0"
