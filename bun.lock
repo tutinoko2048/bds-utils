@@ -27,6 +27,7 @@
         "@serenityjs/binarystream": "^3.1.0",
         "@serenityjs/nbt": "^0.8.21",
         "commander": "catalog:",
+        "gunshi": "catalog:",
         "inquirer-sortable-checkbox": "^1.0.1",
         "jsonc-parser": "catalog:",
         "jszip": "^3.10.2",
@@ -60,6 +61,7 @@
         "commander": "catalog:",
         "compare-versions": "^6.1.0",
         "fs-extra": "^11.4.1",
+        "gunshi": "catalog:",
         "jsonc-parser": "catalog:",
         "ora": "^10.0.0",
         "picocolors": "catalog:",
@@ -89,6 +91,7 @@
   "catalog": {
     "@inquirer/prompts": "^8.8.1",
     "commander": "^15.1.0",
+    "gunshi": "^1.0.0-rc.13",
     "jsonc-parser": "^3.3.1",
     "picocolors": "^1.1.1",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
@@ -462,6 +465,8 @@
     "get-east-asian-width": ["get-east-asian-width@1.7.0", "", {}, "sha512-XjH1AECxf0giL2V1aU8vKyRR2ppRUb5c0EvT7zuJTokQ74bNo52zOtghqdWIqrhUD79fo3x0WfKZdOqxF6LG1Q=="],
 
     "graceful-fs": ["graceful-fs@4.2.11", "", {}, "sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ=="],
+
+    "gunshi": ["gunshi@1.0.0-rc.13", "", {}, "sha512-lwf4PoTV9eCEYOnZuL4YTG3gbmdA109u26TKNWOyRv5s/Db3vODZ7pfuxRPfRakHAzpm/eNYR7K1rUo9LCTCCw=="],
 
     "has-flag": ["has-flag@4.0.0", "", {}, "sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ=="],
 
