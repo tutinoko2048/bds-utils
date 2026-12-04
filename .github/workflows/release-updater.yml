@@ -79,9 +79,12 @@ jobs:
       - name: Publish updater-cli
         working-directory: packages/updater-cli
         env:
+          VERSION: ${{ steps.version.outputs.version }}
           IS_PRERELEASE: ${{ steps.version.outputs.is_prerelease }}
           PRERELEASE_TAG: ${{ steps.version.outputs.prerelease_tag }}
         run: |
+          # package.json は 0.0.0 で管理しているので、公開時にバージョンを設定する
+          npm pkg set version="$VERSION"
           bun run build
           bun pm pack
           if [ "$IS_PRERELEASE" = "true" ]; then
