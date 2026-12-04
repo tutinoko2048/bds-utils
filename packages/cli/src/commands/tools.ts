@@ -34,7 +34,7 @@ export const tools: Tool[] = [
     },
   },
   {
-    name: 'world',
+    name: 'world-settings',
     title: '🌏  World Settings Editor',
     description: 'Edit world settings and experimental features',
     load: async () => {

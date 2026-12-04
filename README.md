@@ -45,7 +45,7 @@ Each tool can also be launched directly as a subcommand:
 | ---------------------------- | ------------------------- |
 | `bds-utils update`           | Server Updater            |
 | `bds-utils addon`            | Addon Manager             |
-| `bds-utils world`            | World Settings Editor     |
+| `bds-utils world-settings`   | World Settings Editor     |
 | `bds-utils permissions`      | Script Permissions Editor |
 | `bds-utils restore-leveldat` | Level.dat Restorer        |
 
