@@ -20,7 +20,7 @@
   },
   "type": "module",
   "scripts": {
-    "build": "bun run scripts/build.ts",
+    "build": "vp pack",
     "typecheck": "tsc --noEmit",
     "test": "bun src/main.ts -c ../../test --debug"
   },
