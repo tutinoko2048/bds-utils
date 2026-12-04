@@ -1,38 +1,49 @@
 {
   "name": "bds-utils",
-  "private": true,
   "version": "0.0.0",
-  "type": "module",
-  "packageManager": "bun@1.4.4",
-  "devEngines": {
-    "runtime": {
-      "name": "node",
-      "version": "26",
-      "onFail": "warn"
-    },
-    "packageManager": {
-      "name": "bun",
-      "version": "1.4.4",
-      "onFail": "ignore"
-    }
-  },
+  "private": true,
   "workspaces": {
-    "packages": ["packages/*"],
+    "packages": [
+      "packages/*"
+    ],
     "catalog": {
       "picocolors": "^1.1.1",
       "@inquirer/prompts": "^8.8.1",
       "commander": "^15.1.0",
-      "jsonc-parser": "^3.3.1"
+      "jsonc-parser": "^3.3.1",
+      "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+      "vite-plus": "1.8.0"
     }
+  },
+  "type": "module",
+  "scripts": {
+    "prepare": "vp config"
   },
   "devDependencies": {
     "@types/bun": "latest",
     "@types/node": "^26.6.11",
-    "tsdown": "^0.23.8"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "typescript": "^7.0.2"
   },
+  "overrides": {
+    "vite": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "bun",
+      "version": "1.4.4",
+      "onFail": "ignore"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "26",
+      "onFail": "warn"
+    }
+  },
+  "packageManager": "bun@1.4.4",
   "patchedDependencies": {
     "inquirer-sortable-checkbox@1.0.1": "patches/inquirer-sortable-checkbox@1.0.1.patch"
   }
