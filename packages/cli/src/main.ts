@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import * as path from 'node:path';
-import { Command } from 'commander';
+import { cli, define } from 'gunshi';
 import { select } from '@inquirer/prompts';
 import pc from 'picocolors';
 import {
@@ -14,34 +14,54 @@ import {
 
 import packageJson from '../package.json' with { type: 'json' };
 
-const program = createProgram();
-program.parse(process.argv);
+const command = define({
+  name: 'bds-utils',
+  description: 'Utility CLI for Bedrock Dedicated Server',
+  args: {
+    cwd: {
+      type: 'string',
+      short: 'c',
+      description: 'Set the working directory (default: current directory)',
+    },
+    debug: {
+      type: 'boolean',
+      short: 'd',
+      default: false,
+      description: 'Enable debug mode',
+    },
+  },
+  run: async (ctx) => {
+    const options: CommandOptions = {
+      cwd: path.resolve(ctx.values.cwd ?? process.cwd()),
+      debug: ctx.values.debug,
+    };
 
-const { cwd, debug } = program.opts();
-const options: CommandOptions = {
-  cwd: path.resolve(cwd),
-  debug,
-};
+    console.log(pc.bold(pc.whiteBright(`bds-utils v${packageJson.version}\n`)));
 
-console.log(pc.bold(pc.whiteBright(`bds-utils v${packageJson.version}\n`)));
+    try {
+      await selectTool(options);
+    } catch (error: any) {
+      if (error.name === 'ExitPromptError') {
+        process.exit(0);
+      }
 
-// console.debug(options);
-try {
-  await selectTool();
-} catch (error: any) {
-  if (error.name === 'ExitPromptError') {
-    process.exit(0);
-  }
+      console.error('');
+      console.error(pc.red(`❌ ${error.message}`));
+      if (options.debug) {
+        console.error(pc.dim(pc.white('\nStack trace:')));
+        console.error(pc.dim(pc.white(error.stack)));
+      }
+    }
+  },
+});
 
-  console.error('');
-  console.error(pc.red(`❌ ${error.message}`));
-  if (debug) {
-    console.error(pc.dim(pc.white('\nStack trace:')));
-    console.error(pc.dim(pc.white(error.stack)));
-  }
-}
+await cli(process.argv.slice(2), command, {
+  name: 'bds-utils',
+  version: packageJson.version,
+  description: command.description,
+});
 
-async function selectTool(): Promise<void> {
+async function selectTool(options: CommandOptions): Promise<void> {
   const tool = await select({
     message: 'Select a tool to use:',
     choices: [
@@ -86,16 +106,4 @@ async function selectTool(): Promise<void> {
 export interface CommandOptions {
   debug: boolean;
   cwd: string;
-}
-
-function createProgram() {
-  const command = new Command()
-    .name('bds-utils')
-    .description('Utility CLI for Bedrock Dedicated Server')
-    .version(packageJson.version, '-v --version')
-    .helpOption('-h, --help', 'Show this help message')
-    .option('-d, --debug', 'Enable debug mode')
-    .option('-c, --cwd <path>', 'Set the working directory', process.cwd());
-
-  return command;
 }
