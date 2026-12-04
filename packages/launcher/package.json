@@ -7,6 +7,6 @@
   },
   "dependencies": {
     "picocolors": "catalog:",
-    "dayjs": "^1.11.18"
+    "dayjs": "^1.11.23"
   }
 }

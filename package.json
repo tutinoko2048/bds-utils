@@ -7,7 +7,7 @@
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "24",
+      "version": "26",
       "onFail": "warn"
     },
     "packageManager": {
@@ -20,15 +20,15 @@
     "packages": ["packages/*"],
     "catalog": {
       "picocolors": "^1.1.1",
-      "@inquirer/prompts": "^8.7.5",
-      "commander": "^15.0.0",
+      "@inquirer/prompts": "^8.8.1",
+      "commander": "^15.1.0",
       "jsonc-parser": "^3.3.1"
     }
   },
   "devDependencies": {
     "@types/bun": "latest",
-    "@types/node": "^24",
-    "tsdown": "^0.23.4"
+    "@types/node": "^26.6.11",
+    "tsdown": "^0.23.8"
   },
   "peerDependencies": {
     "typescript": "^7.0.2"
