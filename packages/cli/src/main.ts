@@ -3,7 +3,7 @@
 import { cli } from 'gunshi';
 import completion from '@gunshi/plugin-completion';
 import { menuCommand } from './commands/menu';
-import { subCommands } from './commands/tools';
+import { subCommands } from './commands';
 
 import packageJson from '../package.json' with { type: 'json' };
 

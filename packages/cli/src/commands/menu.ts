@@ -1,6 +1,6 @@
 import { define } from 'gunshi';
 import { globalArgs, resolveOptions, runAction, type CommandOptions } from './shared';
-import { tools, type Tool } from './tools';
+import { tools, type Tool } from './index';
 
 /** サブコマンドなしで起動したときの対話メニュー */
 export const menuCommand = define({
@@ -37,6 +37,6 @@ async function selectTool(options: CommandOptions): Promise<void> {
 
   console.log();
 
-  const run = await tool.load();
+  const { default: run } = await tool.load();
   await run(options);
 }

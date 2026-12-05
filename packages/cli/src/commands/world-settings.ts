@@ -4,6 +4,7 @@ import figures from '@inquirer/figures';
 import pc from 'picocolors';
 import { BedrockServer } from '../server';
 import { selectWorldPrompt } from '../prompts';
+import type { CommandOptions } from './shared';
 
 const ignoredExperimentsKey = new Set(['experiments_ever_used', 'saved_with_toggled_experiments']);
 
@@ -43,7 +44,7 @@ const experimentList: Record<string, ExperimentEntry> = {
   jigsaw_structures: { name: 'Data-Driven Jigsaw Structures', isRemoved: true }, // removed in 1.21.131
 };
 
-export async function worldSettingsEditor(cwd: string): Promise<void> {
+export default async function worldSettings({ cwd }: CommandOptions): Promise<void> {
   console.log(pc.bold(pc.green('🌏  World Settings Editor')));
 
   const server = new BedrockServer(cwd);
