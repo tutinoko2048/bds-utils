@@ -5,6 +5,7 @@ import { checkbox, input, Separator } from '@inquirer/prompts';
 import figures from '@inquirer/figures';
 import pc from 'picocolors';
 import { tryReadFileSync } from '../util';
+import type { CommandOptions } from './shared';
 
 const CUSTOM_MODULES_CHOICE = '__custom_modules__';
 
@@ -26,7 +27,7 @@ const knownModules: string[] = [
   '@minecraft/common',
 ];
 
-export async function scriptPermissionsEditor(cwd: string): Promise<void> {
+export default async function permissions({ cwd }: CommandOptions): Promise<void> {
   console.log(pc.bold(pc.green('📜  Script Permissions Editor')));
 
   const filePath = path.join(cwd, 'config', 'default', 'permissions.json');

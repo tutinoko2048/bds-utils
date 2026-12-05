@@ -9,7 +9,8 @@
     "catalog": {
       "picocolors": "^1.1.1",
       "@inquirer/prompts": "^8.8.1",
-      "commander": "^15.1.0",
+      "gunshi": "^1.0.0-rc.13",
+      "@gunshi/plugin-completion": "^1.0.0-rc.13",
       "jsonc-parser": "^3.3.1",
       "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
       "vite-plus": "1.8.0"
@@ -34,7 +35,7 @@
   "devEngines": {
     "packageManager": {
       "name": "bun",
-      "version": "1.4.4",
+      "version": "1.4.5",
       "onFail": "ignore"
     },
     "runtime": {
@@ -43,7 +44,7 @@
       "onFail": "warn"
     }
   },
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.4.5",
   "patchedDependencies": {
     "inquirer-sortable-checkbox@1.0.1": "patches/inquirer-sortable-checkbox@1.0.1.patch"
   }

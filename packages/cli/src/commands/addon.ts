@@ -6,10 +6,11 @@ import sortableCheckbox from 'inquirer-sortable-checkbox';
 import { Addon, AddonType, BedrockServer, PackData, Uuid } from '../server';
 import { selectWorldPrompt } from '../prompts';
 import { normalizeVersion } from '../util';
+import type { CommandOptions } from './shared';
 
 const orange = (str: string) => `\x1b[38;5;214m${str}\x1b[0m`;
 
-export async function addonManager(cwd: string): Promise<void> {
+export default async function addon({ cwd }: CommandOptions): Promise<void> {
   console.log(pc.bold(orange('📦  Addon Manager')));
 
   const action = await select({

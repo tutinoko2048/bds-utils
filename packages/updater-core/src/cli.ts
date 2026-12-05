@@ -1,49 +1,11 @@
 import { select, confirm, search } from '@inquirer/prompts';
-import { Command } from 'commander';
 import ora from 'ora';
 import pc from 'picocolors';
 import type { VersionInfo, VersionList } from './types';
-import packageJson from '../package.json';
 
 export interface UpdaterOptions {
   cwd: string;
   debug: boolean;
-}
-
-export function createProgram(): Command {
-  const program = new Command();
-
-  program
-    .name('bds-updater')
-    .description(
-      `🏗️   ${pc.bold(pc.cyan('Bedrock Server Updater'))} - Update and manage Minecraft Bedrock Dedicated Server`,
-    )
-    .version(packageJson.version, '-v --version')
-    .option('-c, --cwd <path>', 'Set the working directory', process.cwd())
-    .option('--debug', 'Enable debug mode', false)
-    .helpOption('-h, --help', 'Show this help message')
-    .addHelpText(
-      'after',
-      [
-        `${pc.bold('Examples:')}`,
-        `  bds-updater`,
-        `  bds-updater --cwd /path/to/server`,
-        `  bds-updater -c "C:\\MinecraftServer" --debug`,
-      ].join('\n'),
-    );
-
-  return program;
-}
-
-export function parseCliArgs(): UpdaterOptions {
-  const program = createProgram();
-  program.parse();
-  const options = program.opts();
-
-  return {
-    cwd: options.cwd,
-    debug: options.debug,
-  };
 }
 
 export async function askLicense(): Promise<boolean> {

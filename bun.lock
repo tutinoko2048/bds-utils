@@ -22,11 +22,12 @@
       },
       "dependencies": {
         "@bds-utils/updater-core": "workspace:*",
+        "@gunshi/plugin-completion": "catalog:",
         "@inquirer/figures": "^2.1.1",
         "@inquirer/prompts": "catalog:",
         "@serenityjs/binarystream": "^3.1.0",
         "@serenityjs/nbt": "^0.8.21",
-        "commander": "catalog:",
+        "gunshi": "catalog:",
         "inquirer-sortable-checkbox": "^1.0.1",
         "jsonc-parser": "catalog:",
         "jszip": "^3.10.2",
@@ -57,9 +58,9 @@
       "dependencies": {
         "@inquirer/prompts": "catalog:",
         "cli-progress": "^3.12.0",
-        "commander": "catalog:",
         "compare-versions": "^6.1.0",
         "fs-extra": "^11.4.1",
+        "gunshi": "catalog:",
         "jsonc-parser": "catalog:",
         "ora": "^10.0.0",
         "picocolors": "catalog:",
@@ -87,8 +88,9 @@
     "vite": "catalog:",
   },
   "catalog": {
+    "@gunshi/plugin-completion": "^1.0.0-rc.13",
     "@inquirer/prompts": "^8.8.1",
-    "commander": "^15.1.0",
+    "gunshi": "^1.0.0-rc.13",
     "jsonc-parser": "^3.3.1",
     "picocolors": "^1.1.1",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
@@ -110,6 +112,12 @@
     "@bds-utils/updater-executable": ["@bds-utils/updater-executable@workspace:packages/updater-executable"],
 
     "@blazediff/core": ["@blazediff/core@1.10.0", "", {}, "sha512-AOQff0zgR7cGsZL+4E7hVkmujoPUpm0J9xzWGWZj5wCjd3gmxESXAPfKyuzs93VdpQNFhHlBhfOjrcZ+XTERtQ=="],
+
+    "@bomb.sh/tab": ["@bomb.sh/tab@0.0.23", "", { "peerDependencies": { "cac": "^6.7.14 || ^7.0.0", "citty": "^0.1.6 || ^0.2.0", "commander": "^13.1.0 || ^14.0.0 || ^15.0.0" }, "optionalPeers": ["cac", "citty", "commander"], "bin": { "tab": "dist/bin/cli.mjs" } }, "sha512-EEVg7jd4zpc0RJLI/pMCvJ3PKCF1NGcgH8eXaJOKnnQU9EzwYmOnvaIZUErd5t3sVIEzIrA+QGwTCaeTVlG1zA=="],
+
+    "@gunshi/plugin": ["@gunshi/plugin@1.0.0-rc.13", "", {}, "sha512-ChhAPvxwEprkCKWxER5yiqjC3AAhT/HTt1P3aobk3Qz7MWTK20oQxekI+FwYNtrkb2NnYu7AKnPy2JZRROYcVQ=="],
+
+    "@gunshi/plugin-completion": ["@gunshi/plugin-completion@1.0.0-rc.13", "", { "dependencies": { "@bomb.sh/tab": "^0.0.23", "@gunshi/plugin": "1.0.0-rc.13" }, "peerDependencies": { "@gunshi/plugin-i18n": "1.0.0-rc.13" }, "optionalPeers": ["@gunshi/plugin-i18n"] }, "sha512-UUUSlwkrfPHFCdQh9MWgCa9UF4v/2ol2WlYLjJ+rdC7G9GvPK78f46RJ+ZZ/y8wuPuvi9LCJC3NY4rl2nUqORw=="],
 
     "@inquirer/ansi": ["@inquirer/ansi@2.1.1", "", {}, "sha512-WwCc5T9554vU/M3W6mztOJvZK/5RgMwQsGlSZSZpKA/H2IfsTWIPdn1WiS8+HHjhe3H0IsmQCXUlDbvGM6vvuA=="],
 
@@ -419,8 +427,6 @@
 
     "color-name": ["color-name@1.1.4", "", {}, "sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA=="],
 
-    "commander": ["commander@15.1.0", "", {}, "sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ=="],
-
     "compare-versions": ["compare-versions@6.1.1", "", {}, "sha512-4hm4VPpIecmlg59CHXnRDnqGplJFrbLG4aFEl5vl6cK1u76ws3LLvX7ikFnTDl5vo39sjWD6AaDPYodJp/NNHg=="],
 
     "convert-source-map": ["convert-source-map@2.0.0", "", {}, "sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg=="],
@@ -462,6 +468,8 @@
     "get-east-asian-width": ["get-east-asian-width@1.7.0", "", {}, "sha512-XjH1AECxf0giL2V1aU8vKyRR2ppRUb5c0EvT7zuJTokQ74bNo52zOtghqdWIqrhUD79fo3x0WfKZdOqxF6LG1Q=="],
 
     "graceful-fs": ["graceful-fs@4.2.11", "", {}, "sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ=="],
+
+    "gunshi": ["gunshi@1.0.0-rc.13", "", {}, "sha512-lwf4PoTV9eCEYOnZuL4YTG3gbmdA109u26TKNWOyRv5s/Db3vODZ7pfuxRPfRakHAzpm/eNYR7K1rUo9LCTCCw=="],
 
     "has-flag": ["has-flag@4.0.0", "", {}, "sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ=="],
 

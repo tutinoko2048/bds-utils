@@ -3,8 +3,9 @@ import pc from 'picocolors';
 import { confirm } from '@inquirer/prompts';
 import { BedrockServer } from '../server';
 import { selectWorldPrompt } from '../prompts';
+import type { CommandOptions } from './shared';
 
-export async function levelDatRestorer(cwd: string): Promise<void> {
+export default async function restoreLevelDat({ cwd }: CommandOptions): Promise<void> {
   console.log(pc.bold(pc.blue('🔄  Level.dat Restorer')));
 
   const server = new BedrockServer(cwd);

@@ -39,6 +39,40 @@ With specifying the server path:
 bds-utils -c <path-to-server>
 ```
 
+Each tool can also be launched directly as a subcommand:
+
+| Command                      | Tool                      |
+| ---------------------------- | ------------------------- |
+| `bds-utils update`           | Server Updater            |
+| `bds-utils addon`            | Addon Manager             |
+| `bds-utils world-settings`   | World Settings Editor     |
+| `bds-utils permissions`      | Script Permissions Editor |
+| `bds-utils restore-leveldat` | Level.dat Restorer        |
+
+Run `bds-utils --help` for all commands and options.
+
+**Shell completion:**
+
+Tab completion for commands and options is available for bash, zsh, fish and PowerShell.
+
+```bash
+# bash
+bds-utils complete bash > ~/.local/share/bash-completion/completions/bds-utils
+
+# zsh (the directory must be in your fpath)
+bds-utils complete zsh > ~/.zsh/completions/_bds-utils
+
+# fish
+bds-utils complete fish > ~/.config/fish/completions/bds-utils.fish
+```
+
+```powershell
+# PowerShell
+bds-utils complete powershell >> $PROFILE
+```
+
+The generated script contains the path of the installed `bds-utils`, so generate it again if you move or reinstall it.
+
 ---
 
 ### bds-updater
