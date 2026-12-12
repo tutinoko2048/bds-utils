@@ -34,7 +34,7 @@ namespace ServerProperties {
       const result = line.match(/^\s*(?!#)(?<key>[^=]+)=(?<value>[^#]*)/);
       if (!result?.groups) continue;
       const { key, value } = result.groups;
-      if (!key || !value) continue;
+      if (!key) continue;
       properties[key.trim()] = value.trim();
     }
     return properties;
