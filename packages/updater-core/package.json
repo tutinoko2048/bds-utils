@@ -13,6 +13,17 @@
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./args": {
+      "types": "./dist/args.d.ts",
+      "default": "./dist/args.js"
+    },
+    "./package.json": "./package.json"
+  },
   "scripts": {
     "build": "vp pack",
     "typecheck": "tsc --noEmit"

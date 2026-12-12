@@ -1,3 +1,4 @@
+export * from './args';
 export * from './CacheManager';
 export * from './cli';
 export * from './command';

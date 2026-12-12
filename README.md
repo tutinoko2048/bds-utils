@@ -115,6 +115,18 @@ The `bdsup` alias is only available when installed globally (`bunx`/`npx` need t
 
 Or you can run directly with using bunx as shown above.
 
+**Non-interactive install:**
+
+Give the version to install to skip the version selection. `--yes` (`-y`) also skips every confirmation and accepts the EULA, so it can run from scripts.
+
+```bash
+bds-updater stable --yes        # latest stable (`latest` also works)
+bds-updater preview --yes       # latest preview
+bds-updater 1.21.130.4 --yes    # a specific version (stable or preview)
+```
+
+The same options work with `bds-utils update`. If the version is already installed, nothing is done (add `--force` to reinstall). It exits with a non-zero code when the installation fails or the version does not exist.
+
 ---
 
 ## 📋 License

@@ -12,6 +12,7 @@ import {
   formatSuccess,
   formatError,
   formatInfo,
+  printLicenseTerms,
   Action,
   type UpdaterOptions,
 } from './cli';
@@ -24,11 +25,13 @@ enum SwitchVersionReason {
 class ServerUpdater {
   cacheManager!: CacheManager;
   private readonly cwd: string;
+  private readonly options: UpdaterOptions;
 
   versionList: VersionList | undefined;
 
-  constructor(cwd: string) {
+  constructor(cwd: string, options: UpdaterOptions) {
     this.cwd = cwd;
+    this.options = options;
     console.log(pc.dim(`- Working directory: ${cwd}`));
   }
 
@@ -40,6 +43,12 @@ class ServerUpdater {
   }
 
   async run(): Promise<void> {
+    if (this.options.target === undefined && this.options.yes) {
+      throw new Error(
+        'A version to install is required with --yes: "stable", "preview" or a version number',
+      );
+    }
+
     this.init();
     this.cacheManager.load();
 
@@ -50,6 +59,11 @@ class ServerUpdater {
     const { updateAvailable, latestVersion } = await this.checkUpdate().finally(() => {
       spinner.stop();
     });
+
+    if (this.options.target !== undefined) {
+      await this.installTarget(this.options.target);
+      return;
+    }
 
     if (updateAvailable) {
       console.log(
@@ -84,6 +98,43 @@ class ServerUpdater {
         console.log(formatInfo('No changes made.'));
         break;
     }
+  }
+
+  /** 引数で指定された版を、版の選択を挟まずに入れる */
+  private async installTarget(target: string): Promise<void> {
+    const versionInfo = this.resolveTarget(target);
+    const label = `${versionInfo.version}${versionInfo.isPreview ? ' (preview)' : ''}`;
+
+    if (versionInfo.version === this.cacheManager.getVersion() && !this.options.force) {
+      console.log(
+        formatSuccess(`${label} is already installed. ${pc.dim('(use --force to reinstall)')}`),
+      );
+      return;
+    }
+
+    console.log(formatInfo(`Target: ${label}`));
+    const reason = this.cacheManager.updateAvailable(versionInfo.version)
+      ? SwitchVersionReason.Update
+      : SwitchVersionReason.Switch;
+    await this.switchVersion(versionInfo, reason);
+  }
+
+  resolveTarget(target: string): VersionInfo {
+    const versionList = this.versionList!;
+    const value = target.trim();
+
+    switch (value.toLowerCase()) {
+      case 'stable':
+      case 'latest': // alias of stable
+        return { version: versionList.stable };
+      case 'preview':
+        return { version: versionList.preview, isPreview: true };
+    }
+
+    if (versionList.versions.includes(value)) return { version: value };
+    if (versionList.preview_versions.includes(value)) return { version: value, isPreview: true };
+
+    throw new Error(`Version "${value}" was not found in the list of available versions`);
   }
 
   async checkUpdate() {
@@ -127,6 +178,14 @@ class ServerUpdater {
   async checkLicense(): Promise<void> {
     this.init();
     if (this.cacheManager.getLicense()) return;
+
+    if (this.options.yes) {
+      printLicenseTerms();
+      console.log(formatInfo('Agreed to the EULA and Privacy Statement by --yes'));
+      this.cacheManager.setLicense(true);
+      return;
+    }
+
     const result = await askLicense();
     if (!result)
       throw new Error('\nYou must agree to the EULA and Privacy Statement to use the server');
@@ -161,7 +220,7 @@ export async function runUpdater(options: UpdaterOptions): Promise<number> {
     return 1;
   }
 
-  const updater = new ServerUpdater(resolvedCwd);
+  const updater = new ServerUpdater(resolvedCwd, options);
   try {
     await updater.run();
     console.log('');

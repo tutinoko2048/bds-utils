@@ -1,4 +1,5 @@
-import { lazy } from 'gunshi';
+import { lazy, type Args } from 'gunshi';
+import { installArgs } from '@bds-utils/updater-core/args';
 import { globalArgs, resolveOptions, runAction, type CommandOptions } from './shared';
 
 export interface Tool {
@@ -7,8 +8,15 @@ export interface Tool {
   /** 対話メニューでの表示名 */
   title: string;
   description: string;
-  /** 実装は選ばれたときに初めて読み込む */
-  load: () => Promise<{ default: (options: CommandOptions) => Promise<void> }>;
+  /** `globalArgs` に加えて受け付ける引数。対話メニューから開いたときは指定なしで呼ばれる */
+  args?: Args;
+  /**
+   * 実装は選ばれたときに初めて読み込む。
+   * 各実装が自分の引数の型で `values` を受け取れるよう、`default` はメソッド記法で書く
+   */
+  load: () => Promise<{
+    default(this: void, options: CommandOptions, values: Record<string, unknown>): Promise<void>;
+  }>;
 }
 
 /** サブコマンドと対話メニューの両方がこの一覧から作られる */
@@ -17,6 +25,7 @@ export const tools: Tool[] = [
     name: 'update',
     title: '🚀  Server Updater',
     description: 'Update or switch the version of Bedrock Server',
+    args: installArgs,
     load: () => import('./update'),
   },
   {
@@ -49,12 +58,12 @@ function toCommand(tool: Tool) {
   return lazy(
     async () => {
       const { default: run } = await tool.load();
-      return (ctx) => runAction(resolveOptions(ctx.values), run);
+      return (ctx) => runAction(resolveOptions(ctx.values), (options) => run(options, ctx.values));
     },
     {
       name: tool.name,
       description: tool.description,
-      args: globalArgs,
+      args: { ...globalArgs, ...tool.args },
     },
   );
 }

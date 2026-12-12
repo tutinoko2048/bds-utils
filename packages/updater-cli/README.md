@@ -24,6 +24,18 @@ bds-updater
 bdsup
 ```
 
+### Non-interactive install
+
+Give the version to install to skip the version selection. `--yes` (`-y`) also skips every confirmation and accepts the EULA, so it can run from scripts.
+
+```bash
+bds-updater stable --yes        # latest stable (`latest` also works)
+bds-updater preview --yes       # latest preview
+bds-updater 1.21.130.4 --yes    # a specific version (stable or preview)
+```
+
+If the version is already installed, nothing is done (add `--force` to reinstall). It exits with a non-zero code when the installation fails or the version does not exist.
+
 ## Features
 
 - Check for Bedrock Dedicated Server updates

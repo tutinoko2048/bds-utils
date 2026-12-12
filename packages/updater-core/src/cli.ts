@@ -6,9 +6,15 @@ import type { VersionInfo, VersionList } from './types';
 export interface UpdaterOptions {
   cwd: string;
   debug: boolean;
+  /** 入れる版。`latest`、`preview` または版番号。省略すると対話で選ぶ */
+  target?: string;
+  /** 確認をすべて省く。EULA にも同意したものとして扱う */
+  yes?: boolean;
+  /** 同じ版がすでに入っていても入れ直す */
+  force?: boolean;
 }
 
-export async function askLicense(): Promise<boolean> {
+export function printLicenseTerms(): void {
   console.log('');
   console.log(pc.yellow('📜 To use Minecraft Bedrock Server, you must agree to the following.'));
   console.log(
@@ -18,6 +24,10 @@ export async function askLicense(): Promise<boolean> {
     `- Microsoft Privacy Statement: ${pc.underline('https://go.microsoft.com/fwlink/?LinkId=521839')}`,
   );
   console.log('');
+}
+
+export async function askLicense(): Promise<boolean> {
+  printLicenseTerms();
 
   return await confirm({
     message: 'Do you agree to the EULA and Privacy Statement?',
