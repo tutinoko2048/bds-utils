@@ -8,6 +8,7 @@ import * as unzip from 'unzip-stream';
 import pc from 'picocolors';
 
 import type { CacheManager } from './CacheManager';
+import { CONFIG_FILE_NAME, loadConfig } from './Config';
 import { permissionsJsonMerger, serverPropertiesMerger, type MergeInfo } from './Merge';
 import type { VersionInfo } from './types';
 import { safeCopy } from './utils/fsExtra';
@@ -25,14 +26,30 @@ const KEEP_ITEMS: [string, MergeInfo][] = [
 KEEP_ITEMS.forEach((item) => (item[0] = path.normalize(item[0])));
 
 export class Installer {
-  constructor(private cacheManager: CacheManager) {}
+  /** 組み込みの保持・マージ対象に、設定ファイルで足した保持対象を加えたもの */
+  private readonly keepItems: [string, MergeInfo][];
+
+  constructor(
+    private cacheManager: CacheManager,
+    extraKeepItems: string[] = [],
+  ) {
+    const builtIn = new Set(KEEP_ITEMS.map(([p]) => p));
+    this.keepItems = [
+      ...KEEP_ITEMS,
+      ...extraKeepItems.filter((p) => !builtIn.has(p)).map((p): [string, MergeInfo] => [p, {}]),
+    ];
+  }
 
   private get newServerFolder(): string {
     return this.cacheManager.cachedServerFolder;
   }
 
   public static async install(version: VersionInfo, cacheManager: CacheManager): Promise<void> {
-    const installer = new Installer(cacheManager);
+    const config = loadConfig(cacheManager.serverFolder);
+    if (config.keep.length > 0) {
+      console.log(pc.dim(`- Keeping items from ${CONFIG_FILE_NAME}: ${config.keep.join(', ')}`));
+    }
+    const installer = new Installer(cacheManager, config.keep);
 
     if (cacheManager.isVersionCached(version.version)) {
       console.log(pc.yellow(`📦 Using cached version: ${version.version}`));
@@ -133,17 +150,24 @@ export class Installer {
         continue;
       }
 
-      const ITEM = KEEP_ITEMS.find(([p]) => p.startsWith(relPath));
+      // 保持対象そのもの。フォルダならその配下を丸ごと残す
+      const ITEM = this.keepItems.find(([p]) => p === relPath);
+      // 配下に保持対象があるフォルダは、中に入って 1 つずつ判定する
+      if (!ITEM && item.isDirectory()) {
+        const hasKeptChild = this.keepItems.some(([p]) => p.startsWith(relPath + path.sep));
+        if (hasKeptChild) {
+          await this.scanDir(base, relPath, tracker);
+          continue;
+        }
+      }
+
       // true: keep
       let result: true | undefined | Promise<string>;
       if (ITEM) {
         result = true;
         const info = ITEM[1];
-        if (item.isDirectory()) {
-          await this.scanDir(base, relPath, tracker);
-          continue;
-        } else {
-          if (info.onFile) result = info.onFile(newPath, this.cacheManager.serverFolder);
+        if (!item.isDirectory() && info.onFile) {
+          result = info.onFile(newPath, this.cacheManager.serverFolder);
         }
       }
       const oldPath = path.join(this.cacheManager.serverFolder, paths, item.name);

@@ -1,6 +1,7 @@
 export * from './args';
 export * from './CacheManager';
 export * from './cli';
+export * from './Config';
 export * from './command';
 export * from './file-progress';
 export * from './Installer';

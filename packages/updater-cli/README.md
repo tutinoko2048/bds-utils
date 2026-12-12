@@ -36,6 +36,21 @@ bds-updater 1.21.130.4 --yes    # a specific version (stable or preview)
 
 If the version is already installed, nothing is done (add `--force` to reinstall). It exits with a non-zero code when the installation fails or the version does not exist.
 
+### Keeping your own files
+
+When switching versions, the files in the server package are overwritten, and the folders in it (such as `behavior_packs`, `resource_packs` and `definitions`) are replaced as a whole, as they hold the server's own data. Put your packs in `worlds/<world>/behavior_packs` and `worlds/<world>/resource_packs`, or in `development_behavior_packs` and `development_resource_packs`: folders that are not in the package are never touched. `allowlist.json`, `permissions.json` and `whitelist.json` are kept, and `server.properties` and `config/default/permissions.json` are merged.
+
+To keep more files or folders, put `bds-updater.json` in the server folder and list paths relative to the server folder in `keep`. A listed folder is kept with everything in it. Comments are allowed.
+
+```jsonc
+{
+  "keep": [
+    "packetlimitconfig.json",
+    "profanity_filter.wlist", // comments are allowed
+  ],
+}
+```
+
 ## Features
 
 - Check for Bedrock Dedicated Server updates
