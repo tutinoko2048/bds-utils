@@ -20,6 +20,8 @@ or if installed globally:
 
 ```bash
 bds-updater
+# or the short alias
+bdsup
 ```
 
 ## Features

@@ -107,7 +107,11 @@ Via installed package:
 
 ```bash
 bds-updater
+# or the short alias
+bdsup
 ```
+
+The `bdsup` alias is only available when installed globally (`bunx`/`npx` need the package name `bds-updater`).
 
 Or you can run directly with using bunx as shown above.
 

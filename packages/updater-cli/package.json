@@ -16,7 +16,8 @@
     "directory": "packages/updater-cli"
   },
   "bin": {
-    "bds-updater": "./dist/main.js"
+    "bds-updater": "./dist/main.js",
+    "bdsup": "./dist/main.js"
   },
   "type": "module",
   "scripts": {
