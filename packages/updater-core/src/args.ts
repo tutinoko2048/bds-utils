@@ -19,6 +19,12 @@ export const installArgs = {
     default: false,
     description: 'Reinstall even if the version is already installed',
   },
+  allowDowngrade: {
+    type: 'boolean',
+    toKebab: true,
+    default: false,
+    description: 'Install a version older than the installed one without confirmation',
+  },
 } as const satisfies Args;
 
 export const updaterArgs = {

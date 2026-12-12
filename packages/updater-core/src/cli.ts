@@ -12,6 +12,15 @@ export interface UpdaterOptions {
   yes?: boolean;
   /** 同じ版がすでに入っていても入れ直す */
   force?: boolean;
+  /** 今より古い版を、確認なしで入れる */
+  allowDowngrade?: boolean;
+}
+
+export async function askDowngrade(): Promise<boolean> {
+  return await confirm({
+    message: 'Install the older version anyway?',
+    default: false,
+  });
 }
 
 export function printLicenseTerms(): void {

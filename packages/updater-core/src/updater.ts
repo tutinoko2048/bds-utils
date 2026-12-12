@@ -1,17 +1,20 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import pc from 'picocolors';
+import { compare, validate } from 'compare-versions';
 import { CacheManager } from './CacheManager';
 import { Installer } from './Installer';
 import type { VersionList, ServerBuildInfo, VersionInfo } from './types';
 import {
   askAction,
+  askDowngrade,
   askLicense,
   askVersion,
   createSpinner,
   formatSuccess,
   formatError,
   formatInfo,
+  formatWarning,
   printLicenseTerms,
   Action,
   type UpdaterOptions,
@@ -151,6 +154,10 @@ class ServerUpdater {
 
   async switchVersion(versionInfo: VersionInfo, reason: SwitchVersionReason) {
     this.init();
+    if (!(await this.checkDowngrade(versionInfo.version))) {
+      console.log(formatInfo('No changes made.'));
+      return;
+    }
     await this.checkLicense();
 
     console.log('');
@@ -173,6 +180,30 @@ class ServerUpdater {
         }`,
       ),
     );
+  }
+
+  /**
+   * 今より古い版を入れるときに確認する。入れてよければ true を返す。
+   * 新しい版で開いたワールドは、古い BDS では開けないことがある
+   */
+  async checkDowngrade(version: string): Promise<boolean> {
+    const current = this.cacheManager.getVersion();
+    // 初回などで今の版がわからないときは確認しない
+    if (!current || current === '0.0.0' || !validate(current) || !validate(version)) return true;
+    if (!compare(version, current, '<')) return true;
+
+    const message = `${version} is older than the installed version ${current}. Worlds opened with a newer version may not open with an older one.`;
+    if (this.options.allowDowngrade) {
+      console.log(formatWarning(message));
+      return true;
+    }
+    if (this.options.yes) {
+      throw new Error(`${message}\nAdd --allow-downgrade to install it anyway.`);
+    }
+
+    console.log('');
+    console.log(formatWarning(message));
+    return await askDowngrade();
   }
 
   async checkLicense(): Promise<void> {

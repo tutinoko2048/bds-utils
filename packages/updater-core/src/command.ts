@@ -20,6 +20,7 @@ export const updaterCommand = define({
       target: ctx.values.target,
       yes: ctx.values.yes,
       force: ctx.values.force,
+      allowDowngrade: ctx.values.allowDowngrade,
     });
     if (status !== 0) process.exitCode = status;
   },
