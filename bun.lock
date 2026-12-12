@@ -47,6 +47,7 @@
       "version": "0.0.0",
       "bin": {
         "bds-updater": "./dist/main.js",
+        "bdsup": "./dist/main.js",
       },
       "dependencies": {
         "@bds-utils/updater-core": "workspace:*",
@@ -71,6 +72,7 @@
         "@types/fs-extra": "^11.0.4",
         "@types/progress": "^2.0.7",
         "@types/unzip-stream": "^0.3.4",
+        "jszip": "^3.10.1",
       },
     },
     "packages/updater-executable": {

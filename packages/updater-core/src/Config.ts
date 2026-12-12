@@ -6,7 +6,7 @@ import * as jsonc from 'jsonc-parser';
 export const CONFIG_FILE_NAME = 'bds-updater.json';
 
 export interface UpdaterConfig {
-  /** 版を入れ替えても上書きしないファイルやフォルダ。鯖フォルダからの相対パス */
+  /** バージョンを入れ替えても上書きしないファイルやフォルダ。鯖フォルダからの相対パス */
   keep: string[];
 }
 

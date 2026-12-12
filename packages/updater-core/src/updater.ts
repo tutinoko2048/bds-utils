@@ -4,6 +4,7 @@ import pc from 'picocolors';
 import { compare, validate } from 'compare-versions';
 import { CacheManager } from './CacheManager';
 import { Installer } from './Installer';
+import { getVersionsUrl } from './sources';
 import type { VersionList, ServerBuildInfo, VersionInfo } from './types';
 import {
   askAction,
@@ -103,7 +104,7 @@ class ServerUpdater {
     }
   }
 
-  /** 引数で指定された版を、版の選択を挟まずに入れる */
+  /** 引数で指定されたバージョンを、バージョンの選択を挟まずに入れる */
   private async installTarget(target: string): Promise<void> {
     const versionInfo = this.resolveTarget(target);
     const label = `${versionInfo.version}${versionInfo.isPreview ? ' (preview)' : ''}`;
@@ -183,12 +184,12 @@ class ServerUpdater {
   }
 
   /**
-   * 今より古い版を入れるときに確認する。入れてよければ true を返す。
-   * 新しい版で開いたワールドは、古い BDS では開けないことがある
+   * 今より古いバージョンを入れるときに確認する。入れてよければ true を返す。
+   * 新しいバージョンで開いたワールドは、古い BDS では開けないことがある
    */
   async checkDowngrade(version: string): Promise<boolean> {
     const current = this.cacheManager.getVersion();
-    // 初回などで今の版がわからないときは確認しない
+    // 初回などで今のバージョンがわからないときは確認しない
     if (!current || current === '0.0.0' || !validate(current) || !validate(version)) return true;
     if (!compare(version, current, '<')) return true;
 
@@ -226,9 +227,7 @@ class ServerUpdater {
   async fetchBuildInfo(): Promise<ServerBuildInfo> {
     let res: Response;
     try {
-      res = await fetch(
-        'https://raw.githubusercontent.com/Bedrock-OSS/BDS-Versions/main/versions.json',
-      );
+      res = await fetch(getVersionsUrl());
     } catch (e: any) {
       throw new Error(e.message);
     }

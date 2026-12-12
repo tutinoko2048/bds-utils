@@ -10,6 +10,7 @@ import pc from 'picocolors';
 import type { CacheManager } from './CacheManager';
 import { CONFIG_FILE_NAME, loadConfig } from './Config';
 import { permissionsJsonMerger, serverPropertiesMerger, type MergeInfo } from './Merge';
+import { getDownloadUrl } from './sources';
 import type { VersionInfo } from './types';
 import { safeCopy } from './utils/fsExtra';
 import { ProgressBar } from './progress';
@@ -77,8 +78,7 @@ export class Installer {
   }
 
   async downloadAndExtractServer(version: VersionInfo): Promise<void> {
-    const platform = process.platform === 'win32' ? 'win' : 'linux';
-    const url = `https://www.minecraft.net/bedrockdedicatedserver/bin-${platform}${version.isPreview ? '-preview' : ''}/bedrock-server-${version.version}.zip`;
+    const url = getDownloadUrl(version);
 
     console.log(pc.dim(`URL: ${url}`));
     console.log();

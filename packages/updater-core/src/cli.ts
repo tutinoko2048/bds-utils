@@ -6,13 +6,13 @@ import type { VersionInfo, VersionList } from './types';
 export interface UpdaterOptions {
   cwd: string;
   debug: boolean;
-  /** 入れる版。`latest`、`preview` または版番号。省略すると対話で選ぶ */
+  /** 入れるバージョン。`latest`、`preview` またはバージョン番号。省略すると対話で選ぶ */
   target?: string;
   /** 確認をすべて省く。EULA にも同意したものとして扱う */
   yes?: boolean;
-  /** 同じ版がすでに入っていても入れ直す */
+  /** 同じバージョンがすでに入っていても入れ直す */
   force?: boolean;
-  /** 今より古い版を、確認なしで入れる */
+  /** 今より古いバージョンを、確認なしで入れる */
   allowDowngrade?: boolean;
 }
 

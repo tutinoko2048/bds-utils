@@ -1,0 +1,288 @@
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vite-plus/test';
+import {
+  createServerDir,
+  exists,
+  readCache,
+  readText,
+  removeTempDirs,
+  runQuietly,
+  serverFiles,
+  startFakeServer,
+  writeFiles,
+  type FakeServer,
+} from './helpers';
+
+// 1.1.5 は一覧にあるが zip がない (404)、1.1.9 は zip が壊れている
+const STABLE = '1.2.0';
+const PREVIEW = '1.3.0.20';
+
+let server: FakeServer;
+
+beforeAll(async () => {
+  server = await startFakeServer({
+    versions: {
+      stable: STABLE,
+      preview: PREVIEW,
+      versions: ['1.0.0', '1.1.0', '1.1.5', '1.1.9', STABLE],
+      preview_versions: [PREVIEW],
+    },
+    builds: {
+      '1.0.0': serverFiles('1.0.0'),
+      '1.1.0': serverFiles('1.1.0'),
+      '1.1.9': Buffer.from('this is not a zip file'),
+      [STABLE]: serverFiles(STABLE, {
+        // 新しいバージョンで増えた設定
+        'server.properties': 'server-name=Dedicated Server\ngamemode=survival\nnew-option=true\n',
+        'config/default/permissions.json': JSON.stringify({
+          allowed_modules: ['@minecraft/server', '@minecraft/server-ui'],
+        }),
+      }),
+      [PREVIEW]: serverFiles(PREVIEW),
+    },
+  });
+});
+
+afterAll(async () => {
+  await server.close();
+});
+
+beforeEach(() => {
+  server.requests.length = 0;
+  server.setVersionsStatus(200);
+  server.stubEnv();
+});
+
+afterEach(async () => {
+  vi.unstubAllEnvs();
+  await removeTempDirs();
+});
+
+function downloads(): string[] {
+  return server.requests.filter((url) => url.endsWith('.zip'));
+}
+
+/** 1.1.0 が入っていて、利用者が設定を書き換えた鯖フォルダ */
+async function createInstalledServer(version = '1.1.0'): Promise<string> {
+  return createServerDir({
+    version,
+    files: serverFiles(version, {
+      'server.properties': 'server-name=My Server\ngamemode=creative\n',
+      'allowlist.json': '[{"name":"Steve"}]',
+      'permissions.json': '[{"permission":"operator","xuid":"1"}]',
+      'config/default/permissions.json': JSON.stringify({
+        allowed_modules: ['@minecraft/server', '@minecraft/server-net'],
+      }),
+      'worlds/Bedrock level/level.dat': 'my world',
+    }),
+  });
+}
+
+describe('install with a target', () => {
+  it('installs the stable version into an empty folder', async () => {
+    const dir = await createServerDir();
+
+    const { code, output } = await runQuietly({ cwd: dir, target: 'stable', yes: true });
+
+    expect(code, output).toBe(0);
+    expect(await readText(dir, 'bedrock_server.exe')).toBe(`binary ${STABLE}`);
+    expect(await readCache(dir)).toEqual({ license: true, version: STABLE });
+    // 展開に使ったキャッシュは消える
+    expect(await exists(dir, '.launcher-cache/_bedrock_server')).toBe(false);
+  });
+
+  it('updates while keeping and merging the user files', async () => {
+    const dir = await createInstalledServer();
+
+    const { code, output } = await runQuietly({ cwd: dir, target: 'latest', yes: true });
+
+    expect(code, output).toBe(0);
+    expect(await readCache(dir)).toMatchObject({ version: STABLE });
+
+    // 置き換わる
+    expect(await readText(dir, 'bedrock_server.exe')).toBe(`binary ${STABLE}`);
+    expect(await readText(dir, 'behavior_packs/vanilla/manifest.json')).toContain(STABLE);
+    // そのまま残る
+    expect(await readText(dir, 'allowlist.json')).toBe('[{"name":"Steve"}]');
+    expect(await readText(dir, 'permissions.json')).toBe('[{"permission":"operator","xuid":"1"}]');
+    expect(await readText(dir, 'worlds/Bedrock level/level.dat')).toBe('my world');
+    // 利用者の値を残したまま、新しいキーが足される
+    const properties = await readText(dir, 'server.properties');
+    expect(properties).toContain('server-name=My Server');
+    expect(properties).toContain('gamemode=creative');
+    expect(properties).toContain('new-option=true');
+    // モジュールは両方の和になる
+    const permissions = JSON.parse((await readText(dir, 'config/default/permissions.json'))!);
+    expect(permissions.allowed_modules.toSorted()).toEqual([
+      '@minecraft/server',
+      '@minecraft/server-net',
+      '@minecraft/server-ui',
+    ]);
+  });
+
+  it('downloads a preview version from the preview path', async () => {
+    const dir = await createInstalledServer();
+
+    const { code, output } = await runQuietly({ cwd: dir, target: 'preview', yes: true });
+
+    expect(code, output).toBe(0);
+    expect(downloads()).toEqual([
+      expect.stringMatching(new RegExp(`-preview/bedrock-server-${PREVIEW}\\.zip$`)),
+    ]);
+    expect(await readCache(dir)).toMatchObject({ version: PREVIEW });
+  });
+
+  it('does nothing when the version is already installed', async () => {
+    const dir = await createInstalledServer(STABLE);
+    await writeFiles(dir, { 'bedrock_server.exe': 'untouched' });
+
+    const { code, output } = await runQuietly({ cwd: dir, target: STABLE, yes: true });
+
+    expect(code, output).toBe(0);
+    expect(output).toContain('already installed');
+    expect(downloads()).toEqual([]);
+    expect(await readText(dir, 'bedrock_server.exe')).toBe('untouched');
+  });
+
+  it('reinstalls the same version with --force', async () => {
+    const dir = await createInstalledServer(STABLE);
+    await writeFiles(dir, { 'bedrock_server.exe': 'broken' });
+
+    const { code, output } = await runQuietly({
+      cwd: dir,
+      target: STABLE,
+      yes: true,
+      force: true,
+    });
+
+    expect(code, output).toBe(0);
+    expect(downloads()).toHaveLength(1);
+    expect(await readText(dir, 'bedrock_server.exe')).toBe(`binary ${STABLE}`);
+  });
+
+  it('uses the extracted cache instead of downloading', async () => {
+    const dir = await createInstalledServer();
+    await writeFiles(dir, {
+      '.launcher-cache/_bedrock_server/.VERSION': STABLE,
+      '.launcher-cache/_bedrock_server/bedrock_server.exe': 'from cache',
+      '.launcher-cache/_bedrock_server/bedrock_server': 'from cache',
+    });
+
+    const { code, output } = await runQuietly({ cwd: dir, target: STABLE, yes: true });
+
+    expect(code, output).toBe(0);
+    expect(downloads()).toEqual([]);
+    expect(await readText(dir, 'bedrock_server.exe')).toBe('from cache');
+  });
+
+  it('keeps the files and folders listed in bds-updater.json', async () => {
+    const dir = await createInstalledServer();
+    await writeFiles(dir, {
+      'bds-updater.json': '{ "keep": ["behavior_packs/vanilla", "release-notes.txt",] }',
+      'behavior_packs/vanilla/manifest.json': 'customized',
+      'release-notes.txt': 'my notes',
+    });
+
+    const { code, output } = await runQuietly({ cwd: dir, target: STABLE, yes: true });
+
+    expect(code, output).toBe(0);
+    expect(await readText(dir, 'behavior_packs/vanilla/manifest.json')).toBe('customized');
+    expect(await readText(dir, 'release-notes.txt')).toBe('my notes');
+    expect(await readText(dir, 'bedrock_server.exe')).toBe(`binary ${STABLE}`);
+  });
+});
+
+describe('downgrade', () => {
+  it('refuses an older version with --yes alone', async () => {
+    const dir = await createInstalledServer();
+
+    const { code, output } = await runQuietly({ cwd: dir, target: '1.0.0', yes: true });
+
+    expect(code).toBe(1);
+    expect(output).toContain('--allow-downgrade');
+    expect(downloads()).toEqual([]);
+    expect(await readCache(dir)).toMatchObject({ version: '1.1.0' });
+  });
+
+  it('installs an older version with --allow-downgrade', async () => {
+    const dir = await createInstalledServer();
+
+    const { code, output } = await runQuietly({
+      cwd: dir,
+      target: '1.0.0',
+      yes: true,
+      allowDowngrade: true,
+    });
+
+    expect(code, output).toBe(0);
+    expect(await readCache(dir)).toMatchObject({ version: '1.0.0' });
+    expect(await readText(dir, 'bedrock_server.exe')).toBe('binary 1.0.0');
+  });
+});
+
+describe('errors', () => {
+  it('requires a target with --yes', async () => {
+    const dir = await createServerDir();
+
+    const { code, output } = await runQuietly({ cwd: dir, yes: true });
+
+    expect(code).toBe(1);
+    expect(output).toContain('A version to install is required');
+  });
+
+  it('fails when the folder does not exist', async () => {
+    const dir = await createServerDir();
+
+    const { code } = await runQuietly({ cwd: `${dir}/missing`, target: STABLE, yes: true });
+
+    expect(code).toBe(1);
+  });
+
+  it('fails for a version that is not in the list', async () => {
+    const dir = await createInstalledServer();
+
+    const { code, output } = await runQuietly({ cwd: dir, target: '9.9.9', yes: true });
+
+    expect(code).toBe(1);
+    expect(output).toContain('"9.9.9" was not found');
+  });
+
+  it('fails when the version list cannot be fetched', async () => {
+    const dir = await createInstalledServer();
+    server.setVersionsStatus(500);
+
+    const { code, output } = await runQuietly({ cwd: dir, target: STABLE, yes: true });
+
+    expect(code).toBe(1);
+    expect(output).toContain('Failed to fetch version information: 500');
+  });
+
+  it('leaves the server as it was when the download fails', async () => {
+    const dir = await createInstalledServer();
+
+    const { code, output } = await runQuietly({ cwd: dir, target: '1.1.5', yes: true });
+
+    expect(code).toBe(1);
+    expect(output).toContain('404');
+    expect(await readCache(dir)).toMatchObject({ version: '1.1.0' });
+    expect(await readText(dir, 'bedrock_server.exe')).toBe('binary 1.1.0');
+  });
+
+  it('leaves the server as it was when the zip is broken', async () => {
+    const dir = await createInstalledServer();
+
+    const { code } = await runQuietly({ cwd: dir, target: '1.1.9', yes: true });
+
+    expect(code).toBe(1);
+    expect(await readCache(dir)).toMatchObject({ version: '1.1.0' });
+    expect(await readText(dir, 'bedrock_server.exe')).toBe('binary 1.1.0');
+  });
+});
