@@ -75,13 +75,6 @@
         "jszip": "^3.10.1",
       },
     },
-    "packages/updater-executable": {
-      "name": "@bds-utils/updater-executable",
-      "dependencies": {
-        "@bds-utils/updater-core": "workspace:*",
-        "picocolors": "catalog:",
-      },
-    },
   },
   "patchedDependencies": {
     "inquirer-sortable-checkbox@1.0.1": "patches/inquirer-sortable-checkbox@1.0.1.patch",
@@ -110,8 +103,6 @@
     "@bds-utils/launcher": ["@bds-utils/launcher@workspace:packages/launcher"],
 
     "@bds-utils/updater-core": ["@bds-utils/updater-core@workspace:packages/updater-core"],
-
-    "@bds-utils/updater-executable": ["@bds-utils/updater-executable@workspace:packages/updater-executable"],
 
     "@blazediff/core": ["@blazediff/core@1.10.0", "", {}, "sha512-AOQff0zgR7cGsZL+4E7hVkmujoPUpm0J9xzWGWZj5wCjd3gmxESXAPfKyuzs93VdpQNFhHlBhfOjrcZ+XTERtQ=="],
 

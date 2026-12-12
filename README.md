@@ -93,7 +93,7 @@ Via npm (requires Node.js 22.12.0 or later):
 npm install -g bds-updater
 ```
 
-Or download the executable directly: https://github.com/tutinoko2048/bds-utils/releases/latest
+Without Node.js, use the [bds-utils](#bds-utils) executable, which includes this updater as `bds-utils update`.
 
 Or using bun:
 

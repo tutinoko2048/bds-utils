@@ -3,12 +3,12 @@
 ### bds-updater
 
 - updater-coreのpackage.jsonのversionを更新 (推奨: `bun pm version`)
-  - updater-cli, updater-executableはこれを参照する
+  - updater-cliはこれを参照する
 - bun iを実行してロックファイルも更新
 - タグ `updater@{version}` を作成
   - `git tag updater@{version}`
   - `git push --tags`
-- GitHub Actionでnpmへの公開とリリースの作成、executableのアップロードが動く
+- GitHub Actionでnpmへの公開とリリースの作成が動く (executableは配らない)
 
 ### bds-utils
 

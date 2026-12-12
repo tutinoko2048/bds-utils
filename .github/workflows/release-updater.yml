@@ -93,20 +93,7 @@ jobs:
             npm publish *.tgz --provenance --access public
           fi
 
-      - name: Build updater for Windows
-        working-directory: packages/updater-executable
-        run: bun run compile:windows
-
-      - name: Build updater for Linux
-        working-directory: packages/updater-executable
-        run: bun run compile:linux
-
-      - name: Zip executables
-        working-directory: packages/updater-executable/build
-        run: |
-          zip -9 bds-updater-linux.zip bds-updater-linux
-          zip -9 bds-updater-windows.zip bds-updater-windows.exe
-
+      # 実行ファイルは配らない。Node.js なしで使う場合は bds-utils の実行ファイルを案内する
       - name: Create Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -115,8 +102,4 @@ jobs:
         run: |
           gh release create "$TAG" \
             --title "bds-updater v$VERSION" \
-            --generate-notes \
-            packages/updater-executable/build/bds-updater-linux \
-            packages/updater-executable/build/bds-updater-windows.exe \
-            packages/updater-executable/build/bds-updater-linux.zip \
-            packages/updater-executable/build/bds-updater-windows.zip
+            --generate-notes
