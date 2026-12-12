@@ -3,6 +3,12 @@ import * as path from 'path';
 import pc from 'picocolors';
 import { compare, validate } from 'compare-versions';
 import { CacheManager } from './CacheManager';
+import {
+  ENDSTONE_VERSION_FILE,
+  toEndstoneVersion,
+  usesEndstone,
+  writeEndstoneVersion,
+} from './endstone';
 import { Installer } from './Installer';
 import { getVersionsUrl } from './sources';
 import type { VersionList, ServerBuildInfo, VersionInfo } from './types';
@@ -161,6 +167,10 @@ class ServerUpdater {
     }
     await this.checkLicense();
 
+    // 書く内容は入れる前に決めておき、変換できないときは何も変えずに止める
+    const serverFolder = this.cacheManager.serverFolder;
+    const endstoneVersion = usesEndstone(serverFolder) ? toEndstoneVersion(versionInfo) : undefined;
+
     console.log('');
     console.log(
       formatInfo(
@@ -172,6 +182,11 @@ class ServerUpdater {
 
     const oldVersion = this.cacheManager.getVersion();
     this.cacheManager.setVersion(versionInfo.version);
+
+    if (endstoneVersion !== undefined) {
+      writeEndstoneVersion(serverFolder, endstoneVersion);
+      console.log(formatInfo(`Updated ${ENDSTONE_VERSION_FILE} for Endstone: ${endstoneVersion}`));
+    }
 
     console.log('');
     console.log(

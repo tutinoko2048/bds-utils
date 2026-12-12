@@ -1,5 +1,6 @@
 export * from './args';
 export * from './CacheManager';
+export * from './endstone';
 export * from './cli';
 export * from './Config';
 export * from './command';

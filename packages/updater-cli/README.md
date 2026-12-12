@@ -53,6 +53,10 @@ To keep more files or folders, put `bds-updater.json` in the server folder and l
 }
 ```
 
+### Endstone
+
+If the server folder has `version.txt` or `endstone.toml`, `version.txt` is updated to the installed version in the format [Endstone](https://github.com/EndstoneMC/endstone) uses (for example `26.65` for 1.26.65.1), so that Endstone does not see a stale version.
+
 ## Features
 
 - Check for Bedrock Dedicated Server updates
