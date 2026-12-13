@@ -134,15 +134,31 @@ export class Installer {
   }
 
   async updateFiles() {
-    const tracker = new FileProgressTracker();
-    await this.scanDir(this.newServerFolder, '', tracker);
-    tracker.finish();
+    const context: ScanContext = {
+      tracker: new FileProgressTracker(),
+      tasks: [],
+      errors: [],
+    };
+    try {
+      await this.scanDir(this.newServerFolder, '', context);
+    } finally {
+      // 走査が途中で止まっても、始めたコピーとマージが終わるまで待ってから戻る
+      await Promise.all(context.tasks);
+      context.tracker.finish();
+    }
+
+    if (context.errors.length > 0) {
+      throw new Error(`Failed to update files:\n${context.errors.join('\n')}`);
+    }
   }
 
-  async scanDir(base: string, paths: string = '', tracker: FileProgressTracker) {
+  /**
+   * フォルダを走査して、コピーとマージを `context.tasks` に積む。
+   * 個々の失敗は `context.errors` に集めるだけで投げない。待つのと報告は `updateFiles` が行う
+   */
+  private async scanDir(base: string, paths: string, context: ScanContext) {
+    const { tracker, tasks, errors } = context;
     const basePath = path.join(base, paths);
-    const promises: Promise<void>[] = [];
-    const errors: string[] = [];
 
     for (const item of await fs.readdir(basePath, { withFileTypes: true })) {
       const relPath = path.join(paths, item.name);
@@ -159,28 +175,29 @@ export class Installer {
       if (!ITEM && item.isDirectory()) {
         const hasKeptChild = this.keepItems.some(([p]) => p.startsWith(relPath + path.sep));
         if (hasKeptChild) {
-          await this.scanDir(base, relPath, tracker);
+          await this.scanDir(base, relPath, context);
           continue;
         }
       }
 
+      const oldPath = path.join(this.cacheManager.serverFolder, paths, item.name);
+      const exists = await pathExists(oldPath);
+
       // true: keep
       let result: true | undefined | Promise<string>;
-      if (ITEM) {
+      if (ITEM && exists) {
         result = true;
         const info = ITEM[1];
+        // 置き換えるときは呼ばない。呼ぶと失敗が誰にも待たれず、未処理の reject になる
         if (!item.isDirectory() && info.onFile) {
           result = info.onFile(newPath, this.cacheManager.serverFolder);
         }
       }
-      const oldPath = path.join(this.cacheManager.serverFolder, paths, item.name);
 
-      const exists = await pathExists(oldPath);
-
-      if (result === undefined || !exists) {
+      if (result === undefined) {
         // replace
         tracker.addItem(item.name, 'REPLACE');
-        promises.push(
+        tasks.push(
           (async () => {
             tracker.startProcessing(item.name);
             try {
@@ -201,7 +218,7 @@ export class Installer {
       } else {
         // merge
         tracker.addItem(ITEM![0], 'MERGE');
-        promises.push(
+        tasks.push(
           (async () => {
             tracker.startProcessing(ITEM![0]);
             try {
@@ -217,11 +234,12 @@ export class Installer {
         );
       }
     }
-
-    await Promise.all(promises);
-
-    if (errors.length > 0) {
-      throw new Error(`Failed to update files:\n${errors.join('\n')}`);
-    }
   }
+}
+
+interface ScanContext {
+  tracker: FileProgressTracker;
+  /** 始めたコピーとマージ。失敗は中で拾うので reject しない */
+  tasks: Promise<void>[];
+  errors: string[];
 }

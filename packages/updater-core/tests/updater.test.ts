@@ -218,6 +218,32 @@ describe('install with a target', () => {
     expect(await exists(dir, '.launcher-cache/_bedrock_server')).toBe(false);
   });
 
+  it('waits for every copy and stops the progress display when a merge in a folder fails', async () => {
+    const dir = await createInstalledServer();
+    // allowed_modules がなくマージできない。保持対象を含む config/ の中で失敗させる
+    await writeFiles(dir, { 'config/default/permissions.json': '{}' });
+    const setInterval = vi.spyOn(globalThis, 'setInterval');
+    const clearInterval = vi.spyOn(globalThis, 'clearInterval');
+
+    try {
+      const { code, output } = await runQuietly({ cwd: dir, target: STABLE, yes: true });
+
+      expect(code, output).toBe(1);
+      expect(output).toContain('Failed to merge permissions.json');
+      // 失敗を返した時点で、ほかのコピーは終わっている
+      expect(await readText(dir, 'bedrock_server.exe')).toBe(`binary ${STABLE}`);
+      expect(await readText(dir, 'release-notes.txt')).toBe(`release notes ${STABLE}`);
+      // 進捗表示のタイマーが止まっている
+      const timers = setInterval.mock.results.map((result) => result.value);
+      expect(timers.length).toBeGreaterThan(0);
+      const cleared = clearInterval.mock.calls.map(([timer]) => timer);
+      for (const timer of timers) expect(cleared).toContain(timer);
+    } finally {
+      setInterval.mockRestore();
+      clearInterval.mockRestore();
+    }
+  });
+
   it('keeps the files and folders listed in bds-updater.json', async () => {
     const dir = await createInstalledServer();
     await writeFiles(dir, {
