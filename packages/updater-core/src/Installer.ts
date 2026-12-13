@@ -12,7 +12,7 @@ import { CONFIG_FILE_NAME, loadConfig } from './Config';
 import { permissionsJsonMerger, serverPropertiesMerger, type MergeInfo } from './Merge';
 import { describeFetchError, getDownloadUrl } from './sources';
 import type { VersionInfo } from './types';
-import { safeCopy } from './utils/fsExtra';
+import { safeRename } from './utils/fsExtra';
 import { ProgressBar } from './progress';
 import { FileProgressTracker } from './file-progress';
 
@@ -55,8 +55,7 @@ export class Installer {
     if (cacheManager.isVersionCached(version.version)) {
       console.log(pc.yellow(`📦 Using cached version: ${version.version}`));
     } else {
-      // 別バージョンや途中で止まった展開の残りが混ざらないよう、空にしてから展開する。
-      // 同じバージョンの展開済みキャッシュは上で使うので、配置に失敗したあとの再試行では残る
+      // 別バージョンや、途中で止まった展開・配置の残りが混ざらないよう、空にしてから展開する
       cacheManager.clearCache();
       await installer.downloadAndExtractServer(version);
       console.log(pc.green('✅ Download completed'));
@@ -65,6 +64,9 @@ export class Installer {
 
     console.log();
     console.log(pc.cyan('🔄 Updating server files...'));
+    // 配置はコピーではなく移動なので、始めるとキャッシュは欠けていく。
+    // 途中で失敗したあとの再試行で欠けたキャッシュを使わないよう、先に印を消す (再試行ではダウンロードし直す)
+    cacheManager.unmarkVersionDownloaded();
     await installer.updateFiles();
     console.log(pc.green('✅ All files updated'));
 
@@ -149,7 +151,7 @@ export class Installer {
     try {
       await this.scanDir(this.newServerFolder, '', context);
     } finally {
-      // 走査が途中で止まっても、始めたコピーとマージが終わるまで待ってから戻る
+      // 走査が途中で止まっても、始めた移動とマージが終わるまで待ってから戻る
       await Promise.all(context.tasks);
       context.tracker.finish();
     }
@@ -160,7 +162,7 @@ export class Installer {
   }
 
   /**
-   * フォルダを走査して、コピーとマージを `context.tasks` に積む。
+   * フォルダを走査して、移動とマージを `context.tasks` に積む。
    * 個々の失敗は `context.errors` に集めるだけで投げない。待つのと報告は `updateFiles` が行う
    */
   private async scanDir(base: string, paths: string, context: ScanContext) {
@@ -208,7 +210,8 @@ export class Installer {
           (async () => {
             tracker.startProcessing(item.name);
             try {
-              await safeCopy(newPath, oldPath);
+              // キャッシュは同じドライブにあるので、移動なら中身を書き直さずに済む
+              await safeRename(newPath, oldPath);
               tracker.completeItem(item.name);
             } catch (err: any) {
               const errorMsg = `Failed to replace ${item.name}: ${err.message}`;
@@ -246,7 +249,7 @@ export class Installer {
 
 interface ScanContext {
   tracker: FileProgressTracker;
-  /** 始めたコピーとマージ。失敗は中で拾うので reject しない */
+  /** 始めた移動とマージ。失敗は中で拾うので reject しない */
   tasks: Promise<void>[];
   errors: string[];
 }

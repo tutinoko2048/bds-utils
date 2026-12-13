@@ -121,6 +121,14 @@ export class CacheManager {
     fs.writeFileSync(this.versionFile, version, 'utf8');
   }
 
+  /**
+   * 展開済みキャッシュを「使えるもの」として扱うのをやめる。
+   * 中身を鯖フォルダへ移し始めると欠けていくので、その前に呼ぶ
+   */
+  public unmarkVersionDownloaded(): void {
+    fs.rmSync(this.versionFile, { force: true });
+  }
+
   public clearCache(): void {
     if (fs.existsSync(this.cachedServerFolder)) {
       fs.rmSync(this.cachedServerFolder, { recursive: true, force: true });

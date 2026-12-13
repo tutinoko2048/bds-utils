@@ -211,7 +211,7 @@ describe('install with a target', () => {
     expect(await readText(dir, 'bedrock_server.exe')).toBe(`binary ${STABLE}`);
   });
 
-  it('keeps the extracted cache when updating the files fails, and uses it on retry', async () => {
+  it('downloads again on retry when updating the files fails', async () => {
     const dir = await createInstalledServer();
     // server.properties をフォルダにして、マージ結果の書き込みを失敗させる
     await rm(path.join(dir, 'server.properties'));
@@ -219,14 +219,20 @@ describe('install with a target', () => {
 
     const first = await runQuietly({ cwd: dir, target: STABLE, yes: true });
     expect(first.code, first.output).toBe(1);
-    expect(await readText(dir, '.launcher-cache/_bedrock_server/.VERSION')).toBe(STABLE);
+    // 配置で中身が移されて欠けたキャッシュは、使えるものとして残さない
+    expect(await exists(dir, '.launcher-cache/_bedrock_server/.VERSION')).toBe(false);
 
     await rm(path.join(dir, 'server.properties'), { recursive: true });
     const second = await runQuietly({ cwd: dir, target: STABLE, yes: true });
 
     expect(second.code, second.output).toBe(0);
-    expect(downloads()).toHaveLength(1);
+    expect(downloads()).toHaveLength(2);
     expect(await exists(dir, '.launcher-cache/_bedrock_server')).toBe(false);
+    expect(await readText(dir, 'bedrock_server.exe')).toBe(`binary ${STABLE}`);
+    expect(await readText(dir, 'behavior_packs/vanilla/manifest.json')).toBe(
+      `{"version":"${STABLE}"}`,
+    );
+    expect(await readText(dir, 'server.properties')).toContain('new-option=true');
   });
 
   it('waits for every copy and stops the progress display when a merge in a folder fails', async () => {
@@ -244,7 +250,7 @@ describe('install with a target', () => {
 
       expect(code, output).toBe(1);
       expect(output).toContain('Failed to merge permissions.json');
-      // 失敗を返した時点で、ほかのコピーは終わっている
+      // 失敗を返した時点で、ほかの移動は終わっている
       expect(await readText(dir, 'bedrock_server.exe')).toBe(`binary ${STABLE}`);
       expect(await readText(dir, 'release-notes.txt')).toBe(`release notes ${STABLE}`);
       // 進捗表示のタイマーが止まっている
