@@ -13,6 +13,7 @@ import {
 } from 'vite-plus/test';
 import {
   createServerDir,
+  createZip,
   exists,
   readCache,
   readText,
@@ -36,12 +37,23 @@ beforeAll(async () => {
     versions: {
       stable: STABLE,
       preview: PREVIEW,
-      versions: ['1.0.0', '1.1.0', '1.1.5', '1.1.9', STABLE],
+      versions: ['1.0.0', '1.1.0', '1.1.5', '1.1.7', '1.1.8', '1.1.9', STABLE],
       preview_versions: [PREVIEW],
     },
     builds: {
       '1.0.0': serverFiles('1.0.0'),
       '1.1.0': serverFiles('1.1.0'),
+      // 配布物にワールドや利用者の設定と同じ名前のものが入っている
+      '1.1.7': serverFiles('1.1.7', {
+        'worlds/Bedrock level/level.dat': 'world from the package',
+        'worlds/Bedrock level/db/CURRENT': 'db from the package',
+      }),
+      // 展開先の外を指そうとするエントリが入っている
+      '1.1.8': await createZip({
+        ...serverFiles('1.1.8'),
+        '../../worlds/Bedrock level/level.dat': 'escaped',
+        '../../escaped.txt': 'escaped',
+      }),
       '1.1.9': Buffer.from('this is not a zip file'),
       [STABLE]: serverFiles(STABLE, {
         // 新しいバージョンで増えた設定
@@ -280,6 +292,73 @@ describe('install with a target', () => {
     expect(await readText(dir, 'behavior_packs/vanilla/manifest.json')).toBe('customized');
     expect(await readText(dir, 'release-notes.txt')).toBe('my notes');
     expect(await readText(dir, 'bedrock_server.exe')).toBe(`binary ${STABLE}`);
+  });
+});
+
+describe('user data is never lost', () => {
+  const WORLD = 'worlds/Bedrock level/level.dat';
+
+  it('never replaces the worlds, even when the package has a worlds folder', async () => {
+    const dir = await createInstalledServer('1.0.0');
+    await writeFiles(dir, { 'worlds/Bedrock level/db/000001.ldb': 'my chunks' });
+
+    const { code, output } = await runQuietly({ cwd: dir, target: '1.1.7', yes: true });
+
+    expect(code, output).toBe(0);
+    expect(await readText(dir, WORLD)).toBe('my world');
+    expect(await readText(dir, 'worlds/Bedrock level/db/000001.ldb')).toBe('my chunks');
+    expect(await exists(dir, 'worlds/Bedrock level/db/CURRENT')).toBe(false);
+  });
+
+  it('does not let entries with ".." in the package reach the worlds', async () => {
+    const dir = await createInstalledServer('1.0.0');
+
+    const { code, output } = await runQuietly({ cwd: dir, target: '1.1.8', yes: true });
+
+    // unzip-stream が ".." を "." に直すので、展開先の中に収まる。worlds に来たものは置き換えない
+    expect(code, output).toBe(0);
+    expect(await readText(dir, WORLD)).toBe('my world');
+    expect(await exists(path.dirname(dir), 'escaped.txt')).toBe(false);
+  });
+
+  it('keeps the user files when every other file fails to be placed', async () => {
+    const dir = await createInstalledServer();
+    // マージできない内容にして失敗させる。ほかのファイルの配置は進む
+    await writeFiles(dir, { 'config/default/permissions.json': 'not json' });
+
+    const { code, output } = await runQuietly({ cwd: dir, target: STABLE, yes: true });
+
+    expect(code, output).toBe(1);
+    expect(await readText(dir, WORLD)).toBe('my world');
+    expect(await readText(dir, 'server.properties')).toContain('server-name=My Server');
+    expect(await readText(dir, 'allowlist.json')).toBe('[{"name":"Steve"}]');
+    expect(await readText(dir, 'permissions.json')).toBe('[{"permission":"operator","xuid":"1"}]');
+    expect(await readText(dir, 'config/default/permissions.json')).toBe('not json');
+  });
+
+  it('matches the paths in "keep" without regard to case', async () => {
+    const dir = await createInstalledServer();
+    await writeFiles(dir, {
+      'bds-updater.json': '{ "keep": ["Behavior_Packs/Vanilla", "RELEASE-NOTES.TXT"] }',
+      'behavior_packs/vanilla/manifest.json': 'customized',
+      'release-notes.txt': 'my notes',
+    });
+
+    const { code, output } = await runQuietly({ cwd: dir, target: STABLE, yes: true });
+
+    expect(code, output).toBe(0);
+    expect(await readText(dir, 'behavior_packs/vanilla/manifest.json')).toBe('customized');
+    expect(await readText(dir, 'release-notes.txt')).toBe('my notes');
+  });
+
+  it('leaves no temporary file after merging', async () => {
+    const dir = await createInstalledServer();
+
+    const { code, output } = await runQuietly({ cwd: dir, target: STABLE, yes: true });
+
+    expect(code, output).toBe(0);
+    expect(await exists(dir, 'server.properties.bds-updater-tmp')).toBe(false);
+    expect(await exists(dir, 'config/default/permissions.json.bds-updater-tmp')).toBe(false);
   });
 });
 

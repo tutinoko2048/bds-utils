@@ -7,12 +7,23 @@ export interface MergeInfo {
   //onDirectory?: (path: string) => Promise<boolean>;
 }
 
+/**
+ * 利用者の今のファイルを読む。ないときだけ undefined を返す。
+ * ロックや権限で読めないときは投げる。「ない」と同じに扱うと、新しいバージョンの既定値で上書きしてしまう
+ */
+async function readOldFile(file: string): Promise<string | undefined> {
+  try {
+    return await fs.readFile(file, 'utf-8');
+  } catch (e: any) {
+    if (e?.code === 'ENOENT') return undefined;
+    throw e;
+  }
+}
+
 export const serverPropertiesMerger: MergeInfo = {
   async onFile(newPath, serverFolder) {
     const newPropertiesFile = await fs.readFile(newPath, 'utf-8');
-    let oldPropertiesFile = await fs
-      .readFile(path.join(serverFolder, 'server.properties'), 'utf-8')
-      .catch(() => undefined);
+    let oldPropertiesFile = await readOldFile(path.join(serverFolder, 'server.properties'));
     if (!oldPropertiesFile) return newPropertiesFile;
 
     const newProperties = ServerProperties.parse(newPropertiesFile);
@@ -72,9 +83,7 @@ function parseOldPermissions(text: string): PermissionsJson {
 export const permissionsJsonMerger: MergeInfo = {
   async onFile(newPath, serverFolder) {
     const newPermissionsFile = await fs.readFile(newPath, 'utf-8');
-    let oldPermissionsFile = await fs
-      .readFile(path.join(serverFolder, 'config/default/permissions.json'), 'utf-8')
-      .catch(() => undefined);
+    const oldPermissionsFile = await readOldFile(path.join(serverFolder, PERMISSIONS_FILE));
     if (!oldPermissionsFile) return newPermissionsFile;
     const newPermissions: PermissionsJson = jsonc.parse(newPermissionsFile);
     const oldPermissions = parseOldPermissions(oldPermissionsFile);

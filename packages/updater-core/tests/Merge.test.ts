@@ -27,6 +27,16 @@ describe('serverPropertiesMerger', () => {
     expect(await mergeProperties('a=1\n')).toBe('a=1\n');
   });
 
+  it('fails instead of using the new file when the old one cannot be read', async () => {
+    const newDir = await createServerDir({ files: { 'server.properties': 'a=1\n' } });
+    // フォルダにして、あるのに読めない状態にする
+    const oldDir = await createServerDir({ files: { 'server.properties/blocker': '' } });
+
+    await expect(
+      serverPropertiesMerger.onFile!(`${newDir}/server.properties`, oldDir),
+    ).rejects.toThrow();
+  });
+
   it('keeps the user values and adds new keys', async () => {
     const result = await mergeProperties('a=1\nb=2\n', '# comment\na=changed\n');
 

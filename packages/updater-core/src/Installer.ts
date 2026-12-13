@@ -3,7 +3,6 @@ import { Readable, Transform, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import * as fs from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
-import { pathExists } from 'fs-extra';
 import * as unzip from 'unzip-stream';
 import pc from 'picocolors';
 
@@ -12,11 +11,13 @@ import { CONFIG_FILE_NAME, loadConfig } from './Config';
 import { permissionsJsonMerger, serverPropertiesMerger, type MergeInfo } from './Merge';
 import { describeFetchError, getDownloadUrl } from './sources';
 import type { VersionInfo } from './types';
-import { safeRename } from './utils/fsExtra';
+import { existsStrict, safeRename, writeFileAtomic } from './utils/fsExtra';
 import { ProgressBar } from './progress';
 import { FileProgressTracker } from './file-progress';
 
 const KEEP_ITEMS: [string, MergeInfo][] = [
+  // 配布物には入っていないが、入っていたとしても利用者のワールドは絶対に置き換えない
+  ['worlds', {}],
   ['allowlist.json', {}],
   ['permissions.json', {}],
   ['whitelist.json', {}],
@@ -26,6 +27,12 @@ const KEEP_ITEMS: [string, MergeInfo][] = [
 
 KEEP_ITEMS.forEach((item) => (item[0] = path.normalize(item[0])));
 
+/**
+ * 保持対象のパスを比べるときの形。大文字と小文字を区別しない。
+ * 区別すると、Windows で書き方が違うだけの保持対象が一致せず、置き換えられてしまう
+ */
+const keepKey = (p: string) => p.toLowerCase();
+
 export class Installer {
   /** 組み込みの保持・マージ対象に、設定ファイルで足した保持対象を加えたもの */
   private readonly keepItems: [string, MergeInfo][];
@@ -34,10 +41,12 @@ export class Installer {
     private cacheManager: CacheManager,
     extraKeepItems: string[] = [],
   ) {
-    const builtIn = new Set(KEEP_ITEMS.map(([p]) => p));
+    const builtIn = new Set(KEEP_ITEMS.map(([p]) => keepKey(p)));
     this.keepItems = [
       ...KEEP_ITEMS,
-      ...extraKeepItems.filter((p) => !builtIn.has(p)).map((p): [string, MergeInfo] => [p, {}]),
+      ...extraKeepItems
+        .filter((p) => !builtIn.has(keepKey(p)))
+        .map((p): [string, MergeInfo] => [p, {}]),
     ];
   }
 
@@ -117,6 +126,11 @@ export class Installer {
       write: (entry: unzip.Entry, _, cb) => {
         const processEntry = async () => {
           const filePath = path.join(this.newServerFolder, entry.path);
+          // unzip-stream が `..` を無害にするが、キャッシュの外 (鯖フォルダのワールドなど) へ
+          // 書き出さないことはここでも確かめる
+          if (!filePath.startsWith(this.newServerFolder + path.sep)) {
+            throw new Error(`Unsafe path in the server package: ${entry.path}`);
+          }
 
           if (entry.type === 'Directory') {
             await fs.mkdir(filePath, { recursive: true });
@@ -179,10 +193,11 @@ export class Installer {
       }
 
       // 保持対象そのもの。フォルダならその配下を丸ごと残す
-      const ITEM = this.keepItems.find(([p]) => p === relPath);
+      const relKey = keepKey(relPath);
+      const ITEM = this.keepItems.find(([p]) => keepKey(p) === relKey);
       // 配下に保持対象があるフォルダは、中に入って 1 つずつ判定する
       if (!ITEM && item.isDirectory()) {
-        const hasKeptChild = this.keepItems.some(([p]) => p.startsWith(relPath + path.sep));
+        const hasKeptChild = this.keepItems.some(([p]) => keepKey(p).startsWith(relKey + path.sep));
         if (hasKeptChild) {
           await this.scanDir(base, relPath, context);
           continue;
@@ -190,7 +205,8 @@ export class Installer {
       }
 
       const oldPath = path.join(this.cacheManager.serverFolder, paths, item.name);
-      const exists = await pathExists(oldPath);
+      // 「ない」と確かめられたときだけ置き換える。確かめられないときは投げて止める
+      const exists = await existsStrict(oldPath);
 
       // true: keep
       let result: true | undefined | Promise<string>;
@@ -233,7 +249,7 @@ export class Installer {
             tracker.startProcessing(ITEM![0]);
             try {
               const value = await result;
-              await fs.writeFile(oldPath, value);
+              await writeFileAtomic(oldPath, value);
               tracker.completeItem(ITEM![0]);
             } catch (err: any) {
               const errorMsg = `Failed to merge ${item.name}: ${err.message}`;

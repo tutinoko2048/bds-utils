@@ -24,3 +24,32 @@ export async function safeCopy(src: string, dst: string): Promise<void> {
 
   await fs.copy(src, dst);
 }
+
+/**
+ * あるかどうかを調べる。「ない」(ENOENT) とわかったときだけ false を返し、
+ * 権限などで調べられないときは投げる。調べられないものを「ない」と扱うと、残すべきファイルを置き換えてしまう
+ */
+export async function existsStrict(target: string): Promise<boolean> {
+  try {
+    await fs.lstat(target);
+    return true;
+  } catch (e: any) {
+    if (e?.code === 'ENOENT') return false;
+    throw e;
+  }
+}
+
+/**
+ * 一時ファイルに書いてから置き換える。
+ * 直接書くと、書いている途中で止まったときに元の中身が失われる
+ */
+export async function writeFileAtomic(file: string, content: string): Promise<void> {
+  const temp = `${file}.bds-updater-tmp`;
+  try {
+    await fs.writeFile(temp, content);
+    await fs.rename(temp, file);
+  } catch (e) {
+    await fs.remove(temp).catch(() => {});
+    throw e;
+  }
+}
