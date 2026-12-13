@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as http from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -43,6 +44,13 @@ export interface FakeServerOptions {
   versions: VersionList;
   /** バージョンごとの zip の中身。Buffer ならそのまま返す (壊れた zip を返すときなど) */
   builds: Record<string, Files | Buffer>;
+  /**
+   * バージョンごとのマニフェストの中身。指定しなければ、返す zip に合った SHA-1 とサイズを返す。
+   * null ならマニフェストがない (404)
+   */
+  manifests?: Record<string, object | null>;
+  /** zip を content-length なしで返すバージョン */
+  withoutContentLength?: string[];
 }
 
 export interface FakeServer {
@@ -76,13 +84,37 @@ export async function startFakeServer(options: FakeServerOptions): Promise<FakeS
       return;
     }
 
+    const manifestMatch = url.match(/^\/(?:windows|linux)(?:_preview)?\/(.+)\.json$/);
+    if (manifestMatch) {
+      const version = manifestMatch[1]!;
+      const built = zips.get(version);
+      const manifest =
+        options.manifests && version in options.manifests
+          ? options.manifests[version]
+          : built && {
+              sha1: createHash('sha1').update(built).digest('hex'),
+              size_in_bytes: built.length,
+            };
+      if (!manifest) {
+        res.writeHead(404).end();
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(manifest));
+      return;
+    }
+
     const match = url.match(/^\/bin-(?:win|linux)(?:-preview)?\/bedrock-server-(.+)\.zip$/);
     const zip = match && zips.get(match[1]!);
     if (!zip) {
       res.writeHead(404).end();
       return;
     }
-    res.writeHead(200, { 'content-type': 'application/zip', 'content-length': zip.length });
+    if (options.withoutContentLength?.includes(match![1]!)) {
+      res.writeHead(200, { 'content-type': 'application/zip' });
+    } else {
+      res.writeHead(200, { 'content-type': 'application/zip', 'content-length': zip.length });
+    }
     res.end(zip);
   });
 

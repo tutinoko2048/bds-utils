@@ -42,3 +42,40 @@ export function getDownloadUrl(version: VersionInfo): string {
   const platform = process.platform === 'win32' ? 'win' : 'linux';
   return `${base}/bin-${platform}${version.isPreview ? '-preview' : ''}/bedrock-server-${version.version}.zip`;
 }
+
+/** 配布されている zip の、照合に使う情報。古いバージョンには SHA-1 がなく、サイズだけがある */
+export interface PackageChecksum {
+  sha1?: string;
+  size?: number;
+}
+
+/**
+ * バージョンごとのマニフェストの URL。versions.json と同じ場所の
+ * `windows/1.26.70.3.json` や `linux_preview/1.27.0.22.json` に置かれている
+ */
+export function getManifestUrl(version: VersionInfo): string {
+  const platform = process.platform === 'win32' ? 'windows' : 'linux';
+  const folder = `${platform}${version.isPreview ? '_preview' : ''}`;
+  return new URL(`${folder}/${version.version}.json`, getVersionsUrl()).href;
+}
+
+/**
+ * 配布されている zip の SHA-1 とサイズを取る。
+ * 取れないときや書かれていないときは、その項目を空にして返す。照合できないだけで、入れるのは止めない
+ */
+export async function fetchPackageChecksum(version: VersionInfo): Promise<PackageChecksum> {
+  let manifest: { sha1?: unknown; size_in_bytes?: unknown } | null;
+  try {
+    const res = await fetch(getManifestUrl(version), { signal: AbortSignal.timeout(10_000) });
+    if (!res.ok) return {};
+    manifest = (await res.json()) as typeof manifest;
+  } catch {
+    return {};
+  }
+
+  const { sha1, size_in_bytes: size } = manifest ?? {};
+  return {
+    sha1: typeof sha1 === 'string' && /^[0-9a-f]{40}$/i.test(sha1) ? sha1.toLowerCase() : undefined,
+    size: typeof size === 'number' && Number.isSafeInteger(size) && size > 0 ? size : undefined,
+  };
+}

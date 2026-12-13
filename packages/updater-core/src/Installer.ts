@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import * as path from 'node:path';
 import { Readable, Transform, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -14,7 +15,7 @@ import {
   serverPropertiesMerger,
   type MergeInfo,
 } from './Merge';
-import { describeFetchError, getDownloadUrl } from './sources';
+import { describeFetchError, fetchPackageChecksum, getDownloadUrl } from './sources';
 import type { VersionInfo } from './types';
 import { existsStrict, safeRename, writeFileAtomic } from './utils/fsExtra';
 import { ProgressBar } from './progress';
@@ -104,6 +105,11 @@ export class Installer {
     console.log(pc.dim(`URL: ${url}`));
     console.log();
 
+    // 途中で切れたり壊れたりした zip を入れないよう、配布元が出している値と照合する
+    const expected = await fetchPackageChecksum(version);
+    const broken = (detail: string) =>
+      new Error(`The downloaded server package is broken: ${detail}\nTry again.\n${url}`);
+
     let res: Response;
     try {
       res = await fetch(url);
@@ -117,14 +123,32 @@ export class Installer {
     }
 
     const totalBytes = Number(res.headers.get('content-length'));
+    // サイズが違うとわかっているものは、受け取り始める前に止める
+    if (expected.size !== undefined && totalBytes > 0 && totalBytes !== expected.size) {
+      await res.body.cancel();
+      throw broken(`expected ${expected.size} bytes, but the server sends ${totalBytes} bytes.`);
+    }
     const progressBar = new ProgressBar('📥 Downloading server', totalBytes);
 
     let downloadedBytes = 0;
+    const hash = expected.sha1 === undefined ? undefined : createHash('sha1');
     const progressStream = new Transform({
       transform(chunk, _, cb) {
         downloadedBytes += chunk.length;
+        hash?.update(chunk);
         progressBar.update(downloadedBytes);
         cb(null, chunk);
+      },
+      // 受け取り終えたところで照合する。ここで失敗させると、展開が終わるのを待たずに全体が止まる
+      flush(cb) {
+        if (expected.size !== undefined && downloadedBytes !== expected.size) {
+          return cb(broken(`expected ${expected.size} bytes, but got ${downloadedBytes} bytes.`));
+        }
+        const actual = hash?.digest('hex');
+        if (actual !== expected.sha1) {
+          return cb(broken(`expected SHA-1 ${expected.sha1}, but got ${actual}.`));
+        }
+        cb();
       },
     });
 
@@ -161,6 +185,15 @@ export class Installer {
     } finally {
       progressBar.stop();
     }
+
+    const verified = [expected.sha1 && 'SHA-1', expected.size && 'size'].filter(Boolean);
+    console.log(
+      pc.dim(
+        verified.length > 0
+          ? `- Verified the download: ${verified.join(' and ')}`
+          : '- Could not verify the download: no checksum is available for this version',
+      ),
+    );
   }
 
   async updateFiles() {

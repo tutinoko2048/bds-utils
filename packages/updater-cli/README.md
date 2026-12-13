@@ -63,6 +63,7 @@ If the server folder has `version.txt` or `endstone.toml`, `version.txt` is upda
 - Download and install the latest version
 - Switch between different versions
 - Cache management for faster downloads
+- Verifies the download against the published SHA-1 and size
 
 ## License
 

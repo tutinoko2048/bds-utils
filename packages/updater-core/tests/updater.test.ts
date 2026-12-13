@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import * as net from 'node:net';
 import { rm } from 'node:fs/promises';
 import * as path from 'node:path';
@@ -33,16 +34,44 @@ const PREVIEW = '1.3.0.20';
 let server: FakeServer;
 
 beforeAll(async () => {
+  // 途中で切れた zip と、切れる前の zip のマニフェスト
+  const fullZip = await createZip(serverFiles('1.1.3', { 'padding.txt': 'x'.repeat(4000) }));
+  const truncatedZip = fullZip.subarray(0, Math.floor(fullZip.length * 0.6));
+  const fullManifest = {
+    sha1: createHash('sha1').update(fullZip).digest('hex'),
+    size_in_bytes: fullZip.length,
+  };
+
   server = await startFakeServer({
     versions: {
       stable: STABLE,
       preview: PREVIEW,
-      versions: ['1.0.0', '1.1.0', '1.1.5', '1.1.7', '1.1.8', '1.1.9', STABLE],
+      versions: [
+        '1.0.0',
+        '1.1.0',
+        '1.1.1',
+        '1.1.2',
+        '1.1.3',
+        '1.1.4',
+        '1.1.5',
+        '1.1.6',
+        '1.1.7',
+        '1.1.8',
+        '1.1.9',
+        '1.1.10',
+        STABLE,
+      ],
       preview_versions: [PREVIEW],
     },
     builds: {
       '1.0.0': serverFiles('1.0.0'),
       '1.1.0': serverFiles('1.1.0'),
+      '1.1.1': serverFiles('1.1.1'),
+      '1.1.2': truncatedZip,
+      '1.1.3': truncatedZip,
+      '1.1.4': serverFiles('1.1.4'),
+      '1.1.6': serverFiles('1.1.6'),
+      '1.1.10': serverFiles('1.1.10'),
       // 配布物にワールドや利用者の設定と同じ名前のものが入っている
       '1.1.7': serverFiles('1.1.7', {
         'worlds/Bedrock level/level.dat': 'world from the package',
@@ -64,6 +93,20 @@ beforeAll(async () => {
       }),
       [PREVIEW]: serverFiles(PREVIEW),
     },
+    manifests: {
+      // zip と合わない SHA-1
+      '1.1.1': { sha1: '0'.repeat(40), size_in_bytes: undefined },
+      // 途中で切れた zip に、切れる前の値
+      '1.1.2': fullManifest,
+      '1.1.3': fullManifest,
+      // マニフェストがない
+      '1.1.4': null,
+      // SHA-1 が載っていない古いバージョンの形。サイズは合わせる
+      '1.1.6': { size_in_bytes: (await createZip(serverFiles('1.1.6'))).length },
+      // 照合に使える値がない
+      '1.1.10': { sha1: 'not a hash', size_in_bytes: '10' },
+    },
+    withoutContentLength: ['1.1.3'],
   });
 });
 
@@ -371,6 +414,74 @@ describe('user data is never lost', () => {
     expect(code, output).toBe(0);
     expect(await exists(dir, 'server.properties.bds-updater-tmp')).toBe(false);
     expect(await exists(dir, 'config/default/permissions.json.bds-updater-tmp')).toBe(false);
+  });
+});
+
+describe('verifying the download', () => {
+  it('verifies the SHA-1 and the size', async () => {
+    const dir = await createInstalledServer();
+
+    const { code, output } = await runQuietly({ cwd: dir, target: STABLE, yes: true });
+
+    expect(code, output).toBe(0);
+    expect(output).toContain('Verified the download: SHA-1 and size');
+  });
+
+  it('fails when the SHA-1 does not match, and leaves the server as it was', async () => {
+    const dir = await createInstalledServer('1.0.0');
+
+    const { code, output } = await runQuietly({ cwd: dir, target: '1.1.1', yes: true });
+
+    expect(code, output).toBe(1);
+    expect(output).toContain(`expected SHA-1 ${'0'.repeat(40)}, but got `);
+    expect(await readText(dir, 'bedrock_server.exe')).toBe('binary 1.0.0');
+    expect(await readCache(dir)).toMatchObject({ version: '1.0.0' });
+    // 壊れたものを展開済みとして残さない
+    expect(await exists(dir, '.launcher-cache/_bedrock_server/.VERSION')).toBe(false);
+  });
+
+  it('fails before downloading when the server sends another size', async () => {
+    const dir = await createInstalledServer('1.0.0');
+
+    const { code, output } = await runQuietly({ cwd: dir, target: '1.1.2', yes: true });
+
+    expect(code, output).toBe(1);
+    expect(output).toMatch(/expected \d+ bytes, but the server sends \d+ bytes/);
+    expect(await readText(dir, 'bedrock_server.exe')).toBe('binary 1.0.0');
+  });
+
+  it('fails instead of waiting forever when the zip is cut off', async () => {
+    const dir = await createInstalledServer('1.0.0');
+
+    const { code, output } = await runQuietly({ cwd: dir, target: '1.1.3', yes: true });
+
+    expect(code, output).toBe(1);
+    expect(output).toMatch(/expected \d+ bytes, but got \d+ bytes/);
+    expect(await readText(dir, 'bedrock_server.exe')).toBe('binary 1.0.0');
+    expect(await readCache(dir)).toMatchObject({ version: '1.0.0' });
+  });
+
+  it('verifies only the size when no SHA-1 is published', async () => {
+    const dir = await createInstalledServer('1.0.0');
+
+    const { code, output } = await runQuietly({ cwd: dir, target: '1.1.6', yes: true });
+
+    expect(code, output).toBe(0);
+    expect(output).toContain('Verified the download: size');
+    expect(await readText(dir, 'bedrock_server.exe')).toBe('binary 1.1.6');
+  });
+
+  it.each([
+    ['there is no manifest', '1.1.4'],
+    ['the manifest has no usable value', '1.1.10'],
+  ])('installs without verifying when %s', async (_, version) => {
+    const dir = await createInstalledServer('1.0.0');
+
+    const { code, output } = await runQuietly({ cwd: dir, target: version, yes: true });
+
+    expect(code, output).toBe(0);
+    expect(output).toContain('Could not verify the download');
+    expect(await readText(dir, 'bedrock_server.exe')).toBe(`binary ${version}`);
   });
 });
 
