@@ -1,3 +1,5 @@
+import { rm } from 'node:fs/promises';
+import * as path from 'node:path';
 import {
   afterAll,
   afterEach,
@@ -181,6 +183,39 @@ describe('install with a target', () => {
     expect(code, output).toBe(0);
     expect(downloads()).toEqual([]);
     expect(await readText(dir, 'bedrock_server.exe')).toBe('from cache');
+  });
+
+  it('does not mix in the cache of another version', async () => {
+    const dir = await createInstalledServer();
+    await writeFiles(dir, {
+      '.launcher-cache/_bedrock_server/.VERSION': '1.1.0',
+      '.launcher-cache/_bedrock_server/only-in-1.1.0.txt': 'stale',
+    });
+
+    const { code, output } = await runQuietly({ cwd: dir, target: STABLE, yes: true });
+
+    expect(code, output).toBe(0);
+    expect(downloads()).toHaveLength(1);
+    expect(await exists(dir, 'only-in-1.1.0.txt')).toBe(false);
+    expect(await readText(dir, 'bedrock_server.exe')).toBe(`binary ${STABLE}`);
+  });
+
+  it('keeps the extracted cache when updating the files fails, and uses it on retry', async () => {
+    const dir = await createInstalledServer();
+    // server.properties をフォルダにして、マージ結果の書き込みを失敗させる
+    await rm(path.join(dir, 'server.properties'));
+    await writeFiles(dir, { 'server.properties/blocker': '' });
+
+    const first = await runQuietly({ cwd: dir, target: STABLE, yes: true });
+    expect(first.code, first.output).toBe(1);
+    expect(await readText(dir, '.launcher-cache/_bedrock_server/.VERSION')).toBe(STABLE);
+
+    await rm(path.join(dir, 'server.properties'), { recursive: true });
+    const second = await runQuietly({ cwd: dir, target: STABLE, yes: true });
+
+    expect(second.code, second.output).toBe(0);
+    expect(downloads()).toHaveLength(1);
+    expect(await exists(dir, '.launcher-cache/_bedrock_server')).toBe(false);
   });
 
   it('keeps the files and folders listed in bds-updater.json', async () => {

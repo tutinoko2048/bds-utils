@@ -55,6 +55,9 @@ export class Installer {
     if (cacheManager.isVersionCached(version.version)) {
       console.log(pc.yellow(`📦 Using cached version: ${version.version}`));
     } else {
+      // 別バージョンや途中で止まった展開の残りが混ざらないよう、空にしてから展開する。
+      // 同じバージョンの展開済みキャッシュは上で使うので、配置に失敗したあとの再試行では残る
+      cacheManager.clearCache();
       await installer.downloadAndExtractServer(version);
       console.log(pc.green('✅ Download completed'));
       cacheManager.markVersionDownloaded(version.version);
