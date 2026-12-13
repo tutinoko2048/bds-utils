@@ -10,7 +10,7 @@ import {
   writeEndstoneVersion,
 } from './endstone';
 import { Installer } from './Installer';
-import { getVersionsUrl } from './sources';
+import { describeFetchError, getVersionsUrl } from './sources';
 import type { VersionList, ServerBuildInfo, VersionInfo } from './types';
 import {
   askAction,
@@ -240,11 +240,14 @@ class ServerUpdater {
   }
 
   async fetchBuildInfo(): Promise<ServerBuildInfo> {
+    const url = getVersionsUrl();
     let res: Response;
     try {
-      res = await fetch(getVersionsUrl());
-    } catch (e: any) {
-      throw new Error(e.message);
+      res = await fetch(url);
+    } catch (e) {
+      throw new Error(`Failed to fetch version information: ${describeFetchError(e)}\n${url}`, {
+        cause: e,
+      });
     }
 
     if (!res.ok) {

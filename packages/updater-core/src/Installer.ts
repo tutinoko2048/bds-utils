@@ -10,7 +10,7 @@ import pc from 'picocolors';
 import type { CacheManager } from './CacheManager';
 import { CONFIG_FILE_NAME, loadConfig } from './Config';
 import { permissionsJsonMerger, serverPropertiesMerger, type MergeInfo } from './Merge';
-import { getDownloadUrl } from './sources';
+import { describeFetchError, getDownloadUrl } from './sources';
 import type { VersionInfo } from './types';
 import { safeCopy } from './utils/fsExtra';
 import { ProgressBar } from './progress';
@@ -86,7 +86,14 @@ export class Installer {
     console.log(pc.dim(`URL: ${url}`));
     console.log();
 
-    const res = await fetch(url);
+    let res: Response;
+    try {
+      res = await fetch(url);
+    } catch (e) {
+      throw new Error(`Failed to download bedrock server: ${describeFetchError(e)}\n${url}`, {
+        cause: e,
+      });
+    }
     if (!res.ok || !res.body) {
       throw new Error(`Failed to fetch bedrock server: ${res.status} ${res.statusText}\n${url}`);
     }

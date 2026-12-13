@@ -45,6 +45,30 @@ type PermissionsJson = {
   allowed_modules: string[];
 };
 
+const PERMISSIONS_FILE = 'config/default/permissions.json';
+// 進捗表示の 1 行に出るので、改行を入れない
+const PERMISSIONS_HINT = 'Fix the file, or delete it to use the one from the new version.';
+
+/** 利用者が書き換えているかもしれない今のファイルを読む。読めないときは直し方がわかる形で止める */
+function parseOldPermissions(text: string): PermissionsJson {
+  const errors: jsonc.ParseError[] = [];
+  const data: unknown = jsonc.parse(text, errors, { allowTrailingComma: true });
+  if (errors.length > 0) {
+    const { error, offset } = errors[0]!;
+    throw new Error(
+      `Failed to parse ${PERMISSIONS_FILE}: ${jsonc.printParseErrorCode(error)} at offset ${offset}. ${PERMISSIONS_HINT}`,
+    );
+  }
+
+  const modules = (data as Partial<PermissionsJson> | null)?.allowed_modules;
+  if (!Array.isArray(modules) || modules.some((item) => typeof item !== 'string')) {
+    throw new Error(
+      `"allowed_modules" in ${PERMISSIONS_FILE} must be an array of module names. ${PERMISSIONS_HINT}`,
+    );
+  }
+  return { allowed_modules: modules };
+}
+
 export const permissionsJsonMerger: MergeInfo = {
   async onFile(newPath, serverFolder) {
     const newPermissionsFile = await fs.readFile(newPath, 'utf-8');
@@ -53,7 +77,7 @@ export const permissionsJsonMerger: MergeInfo = {
       .catch(() => undefined);
     if (!oldPermissionsFile) return newPermissionsFile;
     const newPermissions: PermissionsJson = jsonc.parse(newPermissionsFile);
-    const oldPermissions: PermissionsJson = jsonc.parse(oldPermissionsFile);
+    const oldPermissions = parseOldPermissions(oldPermissionsFile);
     const allowed_modules = [
       ...new Set([...oldPermissions.allowed_modules, ...newPermissions.allowed_modules]),
     ];

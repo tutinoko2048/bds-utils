@@ -75,4 +75,19 @@ describe('permissionsJsonMerger', () => {
 
     expect(JSON.parse(result).allowed_modules.toSorted()).toEqual(['a', 'c']);
   });
+
+  it('explains how to fix an old file that is not valid JSON', async () => {
+    await expect(mergePermissions(['a'], '{ "allowed_modules": [')).rejects.toThrow(
+      /^Failed to parse config\/default\/permissions\.json: \w+ at offset \d+\. Fix the file, or delete it/,
+    );
+  });
+
+  it.each(['{}', 'null', '[]', '{ "allowed_modules": "a" }', '{ "allowed_modules": [1] }'])(
+    'explains how to fix an old file without a list of modules: %s',
+    async (oldContent) => {
+      await expect(mergePermissions(['a'], oldContent)).rejects.toThrow(
+        '"allowed_modules" in config/default/permissions.json must be an array of module names. Fix the file, or delete it to use the one from the new version.',
+      );
+    },
+  );
 });

@@ -1,3 +1,4 @@
+import * as net from 'node:net';
 import { rm } from 'node:fs/promises';
 import * as path from 'node:path';
 import {
@@ -22,6 +23,7 @@ import {
   writeFiles,
   type FakeServer,
 } from './helpers';
+import { DOWNLOAD_BASE_URL_ENV, VERSIONS_URL_ENV } from '../src/sources';
 
 // 1.1.5 は一覧にあるが zip がない (404)、1.1.9 は zip が壊れている
 const STABLE = '1.2.0';
@@ -67,6 +69,15 @@ afterEach(async () => {
   vi.unstubAllEnvs();
   await removeTempDirs();
 });
+
+/** 何も待ち受けていない URL。つなぐと ECONNREFUSED になる */
+async function closedUrl(): Promise<string> {
+  const closed = net.createServer();
+  await new Promise<void>((resolve) => closed.listen(0, '127.0.0.1', resolve));
+  const { port } = closed.address() as net.AddressInfo;
+  await new Promise((resolve) => closed.close(resolve));
+  return `http://127.0.0.1:${port}`;
+}
 
 function downloads(): string[] {
   return server.requests.filter((url) => url.endsWith('.zip'));
@@ -324,6 +335,48 @@ describe('errors', () => {
 
     expect(code).toBe(1);
     expect(output).toContain('Failed to fetch version information: 500');
+  });
+
+  it('tells why the version list could not be reached', async () => {
+    const dir = await createInstalledServer();
+    const url = `${await closedUrl()}/versions.json`;
+    vi.stubEnv(VERSIONS_URL_ENV, url);
+
+    const { code, output } = await runQuietly({ cwd: dir, target: STABLE, yes: true });
+
+    expect(code).toBe(1);
+    expect(output).toMatch(/Failed to fetch version information: .*ECONNREFUSED/);
+    expect(output).toContain(url);
+  });
+
+  it('tells why the server could not be downloaded', async () => {
+    const dir = await createInstalledServer();
+    const base = await closedUrl();
+    vi.stubEnv(DOWNLOAD_BASE_URL_ENV, base);
+
+    const { code, output } = await runQuietly({ cwd: dir, target: STABLE, yes: true });
+
+    expect(code).toBe(1);
+    expect(output).toMatch(/Failed to download bedrock server: .*ECONNREFUSED/);
+    expect(output).toContain(`${base}/bin-`);
+    expect(await readText(dir, 'bedrock_server.exe')).toBe('binary 1.1.0');
+  });
+
+  it.each([
+    ['{}', '"version" must be a version number such as 1.21.130.4'],
+    ['{ "license": true, "version": "latest" }', '"version" must be a version number'],
+    ['{ "version": "1.1.0" }', '"license" must be true or false'],
+    ['null', 'it must be a JSON object'],
+  ])('explains what is wrong with cache.json: %s', async (content, problem) => {
+    const dir = await createInstalledServer();
+    await writeFiles(dir, { '.launcher-cache/cache.json': content });
+
+    const { code, output } = await runQuietly({ cwd: dir, target: STABLE, yes: true });
+
+    expect(code).toBe(1);
+    expect(output).toContain(`.launcher-cache/cache.json is invalid: ${problem}`);
+    expect(output).toContain('Delete the file and run again.');
+    expect(await readText(dir, 'bedrock_server.exe')).toBe('binary 1.1.0');
   });
 
   it('leaves the server as it was when the download fails', async () => {

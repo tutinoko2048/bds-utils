@@ -16,6 +16,23 @@ export function getVersionsUrl(): string {
   return process.env[VERSIONS_URL_ENV] || DEFAULT_VERSIONS_URL;
 }
 
+/**
+ * fetch が投げたエラーから、つながらなかった理由を取り出す。
+ * fetch 自体のメッセージは "fetch failed" だけで、理由は cause に入っている
+ */
+export function describeFetchError(error: unknown): string {
+  const cause = (error as { cause?: unknown } | null)?.cause as
+    | { message?: string; code?: string; errors?: { message?: string }[] }
+    | undefined;
+  return (
+    cause?.message ||
+    // 複数のアドレスを試して全部だめだったときは、メッセージが空の AggregateError になる
+    cause?.errors?.find((e) => e.message)?.message ||
+    cause?.code ||
+    (error instanceof Error ? error.message : String(error))
+  );
+}
+
 /** サーバー本体の zip の URL */
 export function getDownloadUrl(version: VersionInfo): string {
   const base = (process.env[DOWNLOAD_BASE_URL_ENV] || DEFAULT_DOWNLOAD_BASE_URL).replace(

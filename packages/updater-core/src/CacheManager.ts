@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { compare } from 'compare-versions';
+import { compare, validate } from 'compare-versions';
 import pc from 'picocolors';
 
 export class CacheManager {
@@ -57,6 +57,25 @@ export class CacheManager {
           cause: error,
         });
       }
+      this.validate();
+    }
+  }
+
+  /** 中身が欠けたまま進むと、バージョンの比較で原因のわからないエラーになる */
+  private validate(): void {
+    const cache: Partial<Record<keyof LauncherCache, unknown>> | null = this.cache;
+    let problem: string | undefined;
+    if (typeof cache !== 'object' || cache === null || Array.isArray(cache)) {
+      problem = 'it must be a JSON object';
+    } else if (typeof cache.version !== 'string' || !validate(cache.version)) {
+      problem = '"version" must be a version number such as 1.21.130.4';
+    } else if (typeof cache.license !== 'boolean') {
+      problem = '"license" must be true or false';
+    }
+    if (problem) {
+      throw new Error(
+        `.launcher-cache/cache.json is invalid: ${problem}\nDelete the file and run again.`,
+      );
     }
   }
 
