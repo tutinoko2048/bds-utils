@@ -233,6 +233,9 @@ describe('install with a target', () => {
     const dir = await createInstalledServer();
     // allowed_modules がなくマージできない。保持対象を含む config/ の中で失敗させる
     await writeFiles(dir, { 'config/default/permissions.json': '{}' });
+    // タイマーは端末のときだけ動くので、端末として動かす
+    const isTTY = Object.getOwnPropertyDescriptor(process.stdout, 'isTTY');
+    Object.defineProperty(process.stdout, 'isTTY', { value: true, configurable: true });
     const setInterval = vi.spyOn(globalThis, 'setInterval');
     const clearInterval = vi.spyOn(globalThis, 'clearInterval');
 
@@ -252,6 +255,8 @@ describe('install with a target', () => {
     } finally {
       setInterval.mockRestore();
       clearInterval.mockRestore();
+      if (isTTY) Object.defineProperty(process.stdout, 'isTTY', isTTY);
+      else delete (process.stdout as { isTTY?: boolean }).isTTY;
     }
   });
 
