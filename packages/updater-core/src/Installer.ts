@@ -8,7 +8,12 @@ import pc from 'picocolors';
 
 import type { CacheManager } from './CacheManager';
 import { CONFIG_FILE_NAME, loadConfig } from './Config';
-import { permissionsJsonMerger, serverPropertiesMerger, type MergeInfo } from './Merge';
+import {
+  packetLimitConfigMerger,
+  permissionsJsonMerger,
+  serverPropertiesMerger,
+  type MergeInfo,
+} from './Merge';
 import { describeFetchError, getDownloadUrl } from './sources';
 import type { VersionInfo } from './types';
 import { existsStrict, safeRename, writeFileAtomic } from './utils/fsExtra';
@@ -23,6 +28,7 @@ const KEEP_ITEMS: [string, MergeInfo][] = [
   ['whitelist.json', {}],
   ['server.properties', serverPropertiesMerger],
   ['config/default/permissions.json', permissionsJsonMerger],
+  ['packetlimitconfig.json', packetLimitConfigMerger],
 ];
 
 KEEP_ITEMS.forEach((item) => (item[0] = path.normalize(item[0])));

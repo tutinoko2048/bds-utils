@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { permissionsJsonMerger, serverPropertiesMerger } from '../src/Merge';
+import {
+  packetLimitConfigMerger,
+  permissionsJsonMerger,
+  serverPropertiesMerger,
+} from '../src/Merge';
 import { createServerDir, removeTempDirs, writeFiles } from './helpers';
 
 afterEach(async () => {
@@ -97,6 +101,97 @@ describe('permissionsJsonMerger', () => {
     async (oldContent) => {
       await expect(mergePermissions(['a'], oldContent)).rejects.toThrow(
         '"allowed_modules" in config/default/permissions.json must be an array of module names. Fix the file, or delete it to use the one from the new version.',
+      );
+    },
+  );
+});
+
+describe('packetLimitConfigMerger', () => {
+  const file = 'packetlimitconfig.json';
+  const group = (ids: number[], drainRatePerSec: number) => ({
+    minecraftPacketIds: ids,
+    algorithm: {
+      name: 'BucketPacketLimitAlgorithm',
+      params: { drainRatePerSec, maxBucketSize: 5 },
+    },
+  });
+  const config = (...groups: object[]) => JSON.stringify({ limitGroups: groups }, null, 2);
+  const mergeConfig = (newContent: string, oldContent?: string) =>
+    merge(packetLimitConfigMerger, file, newContent, oldContent);
+  const groupsOf = (result: string) =>
+    (JSON.parse(result).limitGroups as ReturnType<typeof group>[]).map((g) => [
+      g.minecraftPacketIds,
+      g.algorithm.params.drainRatePerSec,
+    ]);
+
+  it('uses the new file when there is no old one', async () => {
+    const newContent = config(group([1], 10));
+
+    expect(await mergeConfig(newContent)).toBe(newContent);
+  });
+
+  it('returns the old file as it is when nothing is new', async () => {
+    const oldContent =
+      '{\n  // tuned by me\n  "limitGroups": [ { "minecraftPacketIds": [ 1, 2 ] } ],\n}';
+
+    expect(await mergeConfig(config(group([1], 10), group([2], 20)), oldContent)).toBe(oldContent);
+  });
+
+  it('keeps the user values and adds the groups of new packets', async () => {
+    const result = await mergeConfig(
+      config(group([1, 2], 10), group([3], 30)),
+      config(group([1, 2], 99)),
+    );
+
+    expect(groupsOf(result)).toEqual([
+      [[1, 2], 99],
+      [[3], 30],
+    ]);
+  });
+
+  it('adds only the packets that the user file does not have', async () => {
+    // 利用者は 1 と 2 を別のグループに分けている。新しいバージョンでは 2 と 3 が同じグループ
+    const result = await mergeConfig(
+      config(group([1], 10), group([2, 3], 20)),
+      config(group([1], 11), group([2], 22)),
+    );
+
+    expect(groupsOf(result)).toEqual([
+      [[1], 11],
+      [[2], 22],
+      [[3], 20],
+    ]);
+  });
+
+  it('keeps the comments and other keys of the user file, and adds new top-level keys', async () => {
+    const oldContent = '{\n  // tuned by me\n  "mine": true,\n  "limitGroups": []\n}';
+    const newContent = JSON.stringify({ limitGroups: [group([1], 10)], added: { a: 1 } });
+
+    const result = await mergeConfig(newContent, oldContent);
+
+    expect(result).toContain('// tuned by me');
+    const { parse } = await import('jsonc-parser');
+    expect(parse(result)).toEqual({ mine: true, limitGroups: [group([1], 10)], added: { a: 1 } });
+  });
+
+  it('leaves the user file alone when the new file is not what is expected', async () => {
+    const oldContent = config(group([1], 99));
+
+    expect(await mergeConfig('[]', oldContent)).toBe(oldContent);
+    expect(await mergeConfig('{ "limitGroups": "none" }', oldContent)).toBe(oldContent);
+  });
+
+  it('explains how to fix an old file that is not valid JSON', async () => {
+    await expect(mergeConfig(config(), '{ "limitGroups": [')).rejects.toThrow(
+      /^Failed to parse packetlimitconfig\.json: \w+ at offset \d+\. Fix the file, or delete it/,
+    );
+  });
+
+  it.each(['{}', 'null', '[]', '{ "limitGroups": {} }', '{ "limitGroups": [{}] }'])(
+    'explains how to fix an old file without a list of groups: %s',
+    async (oldContent) => {
+      await expect(mergeConfig(config(), oldContent)).rejects.toThrow(
+        '"limitGroups" in packetlimitconfig.json must be an array of groups with "minecraftPacketIds". Fix the file, or delete it to use the one from the new version.',
       );
     },
   );

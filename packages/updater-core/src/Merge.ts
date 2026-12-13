@@ -93,3 +93,76 @@ export const permissionsJsonMerger: MergeInfo = {
     return JSON.stringify({ allowed_modules }, null, 2);
   },
 };
+
+const PACKET_LIMIT_FILE = 'packetlimitconfig.json';
+// 進捗表示の 1 行に出るので、改行を入れない
+const PACKET_LIMIT_HINT = 'Fix the file, or delete it to use the one from the new version.';
+
+type PacketLimitGroup = { minecraftPacketIds: number[] } & Record<string, unknown>;
+
+function isPacketLimitGroup(value: unknown): value is PacketLimitGroup {
+  const ids = (value as Partial<PacketLimitGroup> | null)?.minecraftPacketIds;
+  return Array.isArray(ids) && ids.every((id) => typeof id === 'number');
+}
+
+/**
+ * パケットの種類ごとの受信制限。利用者のファイルを書式やコメントごと残し、足りないものだけ足す。
+ * - 制限はパケット ID ごとに見る。利用者のファイルにある ID は、値も組み合わせも利用者のものを使う
+ * - 新しいバージョンにしかない ID は、新しいバージョンの値でグループを足す。
+ *   グループの一部の ID だけがないときは、その ID だけのグループにする
+ * - 新しいバージョンで増えた最上位のキーも足す
+ */
+export const packetLimitConfigMerger: MergeInfo = {
+  async onFile(newPath, serverFolder) {
+    const newFile = await fs.readFile(newPath, 'utf-8');
+    const oldFile = await readOldFile(path.join(serverFolder, PACKET_LIMIT_FILE));
+    if (!oldFile) return newFile;
+
+    const errors: jsonc.ParseError[] = [];
+    const oldConfig: unknown = jsonc.parse(oldFile, errors, { allowTrailingComma: true });
+    if (errors.length > 0) {
+      const { error, offset } = errors[0]!;
+      throw new Error(
+        `Failed to parse ${PACKET_LIMIT_FILE}: ${jsonc.printParseErrorCode(error)} at offset ${offset}. ${PACKET_LIMIT_HINT}`,
+      );
+    }
+    const oldGroups = (oldConfig as { limitGroups?: unknown } | null)?.limitGroups;
+    if (!Array.isArray(oldGroups) || !oldGroups.every(isPacketLimitGroup)) {
+      throw new Error(
+        `"limitGroups" in ${PACKET_LIMIT_FILE} must be an array of groups with "minecraftPacketIds". ${PACKET_LIMIT_HINT}`,
+      );
+    }
+
+    // 新しいバージョンのファイルが想定と違う形なら、利用者のファイルには手を付けない
+    const newConfig: unknown = jsonc.parse(newFile);
+    if (typeof newConfig !== 'object' || newConfig === null || Array.isArray(newConfig)) {
+      return oldFile;
+    }
+    const newGroups = (newConfig as { limitGroups?: unknown }).limitGroups;
+
+    const formattingOptions = { insertSpaces: true, tabSize: 2 };
+    let merged = oldFile;
+
+    const known = new Set(oldGroups.flatMap((group) => group.minecraftPacketIds));
+    for (const group of Array.isArray(newGroups) ? newGroups.filter(isPacketLimitGroup) : []) {
+      const missing = group.minecraftPacketIds.filter((id) => !known.has(id));
+      if (missing.length === 0) continue;
+      for (const id of missing) known.add(id);
+
+      const edits = jsonc.modify(
+        merged,
+        ['limitGroups', -1], // 末尾に足す
+        { ...group, minecraftPacketIds: missing },
+        { formattingOptions },
+      );
+      merged = jsonc.applyEdits(merged, edits);
+    }
+
+    for (const [key, value] of Object.entries(newConfig)) {
+      if (key in (oldConfig as object)) continue;
+      merged = jsonc.applyEdits(merged, jsonc.modify(merged, [key], value, { formattingOptions }));
+    }
+
+    return merged;
+  },
+};
