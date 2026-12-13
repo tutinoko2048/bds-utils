@@ -34,19 +34,20 @@ KEEP_ITEMS.forEach((item) => (item[0] = path.normalize(item[0])));
 const keepKey = (p: string) => p.toLowerCase();
 
 export class Installer {
-  /** 組み込みの保持・マージ対象に、設定ファイルで足した保持対象を加えたもの */
+  /**
+   * 組み込みの保持・マージ対象に、設定ファイルで足した保持対象を加えたもの。
+   * 組み込みではマージするものも、設定ファイルに書かれていればマージせずそのまま残す
+   */
   private readonly keepItems: [string, MergeInfo][];
 
   constructor(
     private cacheManager: CacheManager,
     extraKeepItems: string[] = [],
   ) {
-    const builtIn = new Set(KEEP_ITEMS.map(([p]) => keepKey(p)));
+    const extra = new Set(extraKeepItems.map((p) => keepKey(p)));
     this.keepItems = [
-      ...KEEP_ITEMS,
-      ...extraKeepItems
-        .filter((p) => !builtIn.has(keepKey(p)))
-        .map((p): [string, MergeInfo] => [p, {}]),
+      ...KEEP_ITEMS.filter(([p]) => !extra.has(keepKey(p))),
+      ...extraKeepItems.map((p): [string, MergeInfo] => [p, {}]),
     ];
   }
 

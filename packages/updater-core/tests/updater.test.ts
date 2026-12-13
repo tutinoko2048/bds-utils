@@ -336,6 +336,18 @@ describe('user data is never lost', () => {
     expect(await readText(dir, 'config/default/permissions.json')).toBe('not json');
   });
 
+  it('does not merge a file listed in "keep"', async () => {
+    const dir = await createInstalledServer();
+    await writeFiles(dir, { 'bds-updater.json': '{ "keep": ["server.properties"] }' });
+
+    const { code, output } = await runQuietly({ cwd: dir, target: STABLE, yes: true });
+
+    expect(code, output).toBe(0);
+    expect(await readText(dir, 'server.properties')).toBe(
+      'server-name=My Server\ngamemode=creative\n',
+    );
+  });
+
   it('matches the paths in "keep" without regard to case', async () => {
     const dir = await createInstalledServer();
     await writeFiles(dir, {
