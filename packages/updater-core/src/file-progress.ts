@@ -1,19 +1,26 @@
 import pc from 'picocolors';
 
+interface TrackedItem {
+  status: 'pending' | 'processing' | 'completed' | 'error';
+  type: 'REPLACE' | 'KEEP' | 'MERGE';
+  message?: string;
+}
+
 export class FileProgressTracker {
-  private items: Map<
-    string,
-    {
-      status: 'pending' | 'processing' | 'completed' | 'error';
-      type: 'REPLACE' | 'KEEP' | 'MERGE';
-      message?: string;
-    }
-  > = new Map();
+  private items: Map<string, TrackedItem> = new Map();
   private displayLines: number = 0;
   private animationFrame: number = 0;
   private animationTimer?: NodeJS.Timeout;
+  /**
+   * 端末でなければ (パイプや CI のログなど) 描き直しができないので、
+   * 項目が終わるたびに 1 行ずつ出す
+   */
+  private readonly interactive: boolean;
 
-  constructor() {
+  constructor(interactive: boolean = process.stdout.isTTY === true) {
+    this.interactive = interactive;
+    if (!interactive) return;
+
     // アニメーションタイマーを開始
     this.animationTimer = setInterval(() => {
       this.animationFrame = (this.animationFrame + 1) % 4;
@@ -43,7 +50,7 @@ export class FileProgressTracker {
     const item = this.items.get(name);
     if (item) {
       item.status = 'completed';
-      this.updateDisplay();
+      this.updateDisplay(name);
     }
   }
 
@@ -52,11 +59,19 @@ export class FileProgressTracker {
     if (item) {
       item.status = 'error';
       item.message = error;
-      this.updateDisplay();
+      this.updateDisplay(name);
     }
   }
 
-  private updateDisplay(): void {
+  private updateDisplay(name?: string): void {
+    if (!this.interactive) {
+      const item = name === undefined ? undefined : this.items.get(name);
+      if (item && (item.status === 'completed' || item.status === 'error')) {
+        console.log(this.formatLine(name!, item));
+      }
+      return;
+    }
+
     // Clear previous lines
     if (this.displayLines > 0) {
       process.stdout.write('\x1b[' + this.displayLines + 'A'); // Move cursor up
@@ -70,18 +85,21 @@ export class FileProgressTracker {
     );
 
     for (const [name, item] of sortedItems) {
-      const statusIcon = this.getStatusIcon(item.status);
-      const typeTag = this.getTypeTag(item.type);
-      const nameColor = this.getNameColor(item.status, item.type);
-      const displayName = name.length > 35 ? '...' + name.slice(-32) : name;
-      const line = `  ${statusIcon}  ${typeTag} ${nameColor(displayName)}${item.message ? pc.red(` - ${item.message}`) : ''}`;
-      lines.push(line);
+      lines.push(this.formatLine(name, item));
     }
 
     this.displayLines = lines.length;
     if (lines.length > 0) {
       console.log(lines.join('\n'));
     }
+  }
+
+  private formatLine(name: string, item: TrackedItem): string {
+    const statusIcon = this.getStatusIcon(item.status);
+    const typeTag = this.getTypeTag(item.type);
+    const nameColor = this.getNameColor(item.status, item.type);
+    const displayName = name.length > 35 ? '...' + name.slice(-32) : name;
+    return `  ${statusIcon}  ${typeTag} ${nameColor(displayName)}${item.message ? pc.red(` - ${item.message}`) : ''}`;
   }
 
   private getStatusIcon(status: string): string {

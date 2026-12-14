@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import type { Args } from 'gunshi';
 import pc from 'picocolors';
 
 import packageJson from '../../package.json' with { type: 'json' };
@@ -16,7 +17,7 @@ export const globalArgs = {
     default: false,
     description: 'Enable debug mode',
   },
-} as const;
+} as const satisfies Args;
 
 export interface CommandOptions {
   debug: boolean;

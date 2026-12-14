@@ -1,17 +1,28 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import pc from 'picocolors';
+import { compare, validate } from 'compare-versions';
 import { CacheManager } from './CacheManager';
+import {
+  ENDSTONE_VERSION_FILE,
+  toEndstoneVersion,
+  usesEndstone,
+  writeEndstoneVersion,
+} from './endstone';
 import { Installer } from './Installer';
+import { describeFetchError, getVersionsUrl } from './sources';
 import type { VersionList, ServerBuildInfo, VersionInfo } from './types';
 import {
   askAction,
+  askDowngrade,
   askLicense,
   askVersion,
   createSpinner,
   formatSuccess,
   formatError,
   formatInfo,
+  formatWarning,
+  printLicenseTerms,
   Action,
   type UpdaterOptions,
 } from './cli';
@@ -24,11 +35,13 @@ enum SwitchVersionReason {
 class ServerUpdater {
   cacheManager!: CacheManager;
   private readonly cwd: string;
+  private readonly options: UpdaterOptions;
 
   versionList: VersionList | undefined;
 
-  constructor(cwd: string) {
+  constructor(cwd: string, options: UpdaterOptions) {
     this.cwd = cwd;
+    this.options = options;
     console.log(pc.dim(`- Working directory: ${cwd}`));
   }
 
@@ -40,6 +53,12 @@ class ServerUpdater {
   }
 
   async run(): Promise<void> {
+    if (this.options.target === undefined && this.options.yes) {
+      throw new Error(
+        'A version to install is required with --yes: "stable", "preview" or a version number',
+      );
+    }
+
     this.init();
     this.cacheManager.load();
 
@@ -50,6 +69,11 @@ class ServerUpdater {
     const { updateAvailable, latestVersion } = await this.checkUpdate().finally(() => {
       spinner.stop();
     });
+
+    if (this.options.target !== undefined) {
+      await this.installTarget(this.options.target);
+      return;
+    }
 
     if (updateAvailable) {
       console.log(
@@ -86,6 +110,43 @@ class ServerUpdater {
     }
   }
 
+  /** 引数で指定されたバージョンを、バージョンの選択を挟まずに入れる */
+  private async installTarget(target: string): Promise<void> {
+    const versionInfo = this.resolveTarget(target);
+    const label = `${versionInfo.version}${versionInfo.isPreview ? ' (preview)' : ''}`;
+
+    if (versionInfo.version === this.cacheManager.getVersion() && !this.options.force) {
+      console.log(
+        formatSuccess(`${label} is already installed. ${pc.dim('(use --force to reinstall)')}`),
+      );
+      return;
+    }
+
+    console.log(formatInfo(`Target: ${label}`));
+    const reason = this.cacheManager.updateAvailable(versionInfo.version)
+      ? SwitchVersionReason.Update
+      : SwitchVersionReason.Switch;
+    await this.switchVersion(versionInfo, reason);
+  }
+
+  resolveTarget(target: string): VersionInfo {
+    const versionList = this.versionList!;
+    const value = target.trim();
+
+    switch (value.toLowerCase()) {
+      case 'stable':
+      case 'latest': // alias of stable
+        return { version: versionList.stable };
+      case 'preview':
+        return { version: versionList.preview, isPreview: true };
+    }
+
+    if (versionList.versions.includes(value)) return { version: value };
+    if (versionList.preview_versions.includes(value)) return { version: value, isPreview: true };
+
+    throw new Error(`Version "${value}" was not found in the list of available versions`);
+  }
+
   async checkUpdate() {
     this.init();
     const buildInfo = await this.fetchBuildInfo();
@@ -100,7 +161,15 @@ class ServerUpdater {
 
   async switchVersion(versionInfo: VersionInfo, reason: SwitchVersionReason) {
     this.init();
+    if (!(await this.checkDowngrade(versionInfo.version))) {
+      console.log(formatInfo('No changes made.'));
+      return;
+    }
     await this.checkLicense();
+
+    // 書く内容は入れる前に決めておき、変換できないときは何も変えずに止める
+    const serverFolder = this.cacheManager.serverFolder;
+    const endstoneVersion = usesEndstone(serverFolder) ? toEndstoneVersion(versionInfo) : undefined;
 
     console.log('');
     console.log(
@@ -114,6 +183,11 @@ class ServerUpdater {
     const oldVersion = this.cacheManager.getVersion();
     this.cacheManager.setVersion(versionInfo.version);
 
+    if (endstoneVersion !== undefined) {
+      writeEndstoneVersion(serverFolder, endstoneVersion);
+      console.log(formatInfo(`Updated ${ENDSTONE_VERSION_FILE} for Endstone: ${endstoneVersion}`));
+    }
+
     console.log('');
     console.log(
       formatSuccess(
@@ -124,9 +198,41 @@ class ServerUpdater {
     );
   }
 
+  /**
+   * 今より古いバージョンを入れるときに確認する。入れてよければ true を返す。
+   * 新しいバージョンで開いたワールドは、古い BDS では開けないことがある
+   */
+  async checkDowngrade(version: string): Promise<boolean> {
+    const current = this.cacheManager.getVersion();
+    // 初回などで今のバージョンがわからないときは確認しない
+    if (!current || current === '0.0.0' || !validate(current) || !validate(version)) return true;
+    if (!compare(version, current, '<')) return true;
+
+    const message = `${version} is older than the installed version ${current}. Worlds opened with a newer version may not open with an older one.`;
+    if (this.options.allowDowngrade) {
+      console.log(formatWarning(message));
+      return true;
+    }
+    if (this.options.yes) {
+      throw new Error(`${message}\nAdd --allow-downgrade to install it anyway.`);
+    }
+
+    console.log('');
+    console.log(formatWarning(message));
+    return await askDowngrade();
+  }
+
   async checkLicense(): Promise<void> {
     this.init();
     if (this.cacheManager.getLicense()) return;
+
+    if (this.options.yes) {
+      printLicenseTerms();
+      console.log(formatInfo('Agreed to the EULA and Privacy Statement by --yes'));
+      this.cacheManager.setLicense(true);
+      return;
+    }
+
     const result = await askLicense();
     if (!result)
       throw new Error('\nYou must agree to the EULA and Privacy Statement to use the server');
@@ -134,13 +240,14 @@ class ServerUpdater {
   }
 
   async fetchBuildInfo(): Promise<ServerBuildInfo> {
+    const url = getVersionsUrl();
     let res: Response;
     try {
-      res = await fetch(
-        'https://raw.githubusercontent.com/Bedrock-OSS/BDS-Versions/main/versions.json',
-      );
-    } catch (e: any) {
-      throw new Error(e.message);
+      res = await fetch(url);
+    } catch (e) {
+      throw new Error(`Failed to fetch version information: ${describeFetchError(e)}\n${url}`, {
+        cause: e,
+      });
     }
 
     if (!res.ok) {
@@ -161,7 +268,7 @@ export async function runUpdater(options: UpdaterOptions): Promise<number> {
     return 1;
   }
 
-  const updater = new ServerUpdater(resolvedCwd);
+  const updater = new ServerUpdater(resolvedCwd, options);
   try {
     await updater.run();
     console.log('');

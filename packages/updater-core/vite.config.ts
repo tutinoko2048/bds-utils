@@ -8,7 +8,7 @@ export default defineConfig({
       // https://tsdown.dev/options/dependencies#deps-resolvedepsubpath
       resolveDepSubpath: true,
     },
-    entry: 'src/index.ts',
+    entry: ['src/index.ts', 'src/args.ts'],
     dts: true,
     // package.json の main/types (.js/.d.ts) に合わせる
     fixedExtension: false,

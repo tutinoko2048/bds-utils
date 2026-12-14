@@ -38,5 +38,5 @@ async function selectTool(options: CommandOptions): Promise<void> {
   console.log();
 
   const { default: run } = await tool.load();
-  await run(options);
+  await run(options, {});
 }
