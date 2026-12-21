@@ -72,9 +72,10 @@ export default async function worldSettings(
   const experimentsTag = root.get<CompoundTag>('experiments');
   if (!experimentsTag) throw new Error('Missing experiments tag');
 
-  if (interactive) {
-    await askSettings(root, experimentsTag);
-  } else if (!applyChanges(root, experimentsTag, values)) {
+  const changed = interactive
+    ? await askSettings(root, experimentsTag)
+    : applyChanges(root, experimentsTag, values);
+  if (!changed) {
     console.log();
     console.log(pc.dim('No changes'));
     return;
@@ -148,7 +149,11 @@ function applyChanges(
   return changes.length > 0;
 }
 
-async function askSettings(root: CompoundTag, experimentsTag: CompoundTag): Promise<void> {
+/**
+ * チェックボックスで選ばせ、選ばれたとおりに切り替える
+ * @returns 何か変えたか
+ */
+async function askSettings(root: CompoundTag, experimentsTag: CompoundTag): Promise<boolean> {
   const experimentStates: Map<string, ExperimentEntry & { defaultValue: boolean }> = new Map();
   // get existing values
   for (const [key, tag] of experimentsTag.entries()) {
@@ -220,24 +225,25 @@ async function askSettings(root: CompoundTag, experimentsTag: CompoundTag): Prom
         .filter((key) => key && !ignoredExperimentsKey.has(key))
     : [];
 
+  let changed = false;
+  // 値が変わるときだけ書く。level.dat にない項目はオフとみなし、オフのままなら足さない
+  const setFlag = (tag: CompoundTag, key: string, enabled: boolean) => {
+    const current = tag.get<ByteTag>(key)?.valueOf();
+    if (current === undefined ? !enabled : (current === 1) === enabled) return;
+    tag.set(key, new ByteTag(enabled ? 1 : 0));
+    changed = true;
+  };
+
   // common settings
-  if (checkedKeys.includes(EDUCATION_FEATURE_KEY)) {
-    root.set(EDUCATION_FEATURE_KEY, new ByteTag(1));
-  } else {
-    root.set(EDUCATION_FEATURE_KEY, new ByteTag(0));
-  }
+  setFlag(root, EDUCATION_FEATURE_KEY, checkedKeys.includes(EDUCATION_FEATURE_KEY));
 
   // experiment settings
   for (const key of experimentStates.keys()) {
-    if (checkedKeys.includes(key)) {
-      experimentsTag.set(key, new ByteTag(1));
-    } else {
-      if (experimentsTag.has(key)) {
-        experimentsTag.set(key, new ByteTag(0));
-      }
-    }
+    setFlag(experimentsTag, key, checkedKeys.includes(key));
   }
   for (const key of customKeys) {
-    experimentsTag.set(key, new ByteTag(1));
+    setFlag(experimentsTag, key, true);
   }
+
+  return changed;
 }

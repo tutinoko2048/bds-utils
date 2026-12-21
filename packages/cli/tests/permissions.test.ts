@@ -1,3 +1,5 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import permissions from '../src/commands/permissions';
 import { createServerDir, readJson, removeTempDirs, withoutTerminal } from './helpers';
@@ -52,6 +54,29 @@ describe('permissions without prompts', () => {
     expect(readJson(cwd, FILE)).toMatchObject({
       allowed_modules: ['@minecraft/server', '@minecraft/server-net'],
     });
+  });
+
+  it('leaves the file untouched when nothing changes', async () => {
+    const original = '{"allowed_modules": ["@minecraft/server"]}';
+    const cwd = createServerDir({ files: { [FILE]: original } });
+
+    await permissions({ cwd, debug: false }, { allow: ['@minecraft/server'] });
+
+    expect(fs.readFileSync(path.join(cwd, FILE), 'utf8')).toBe(original);
+  });
+
+  it('keeps comments and other keys when it changes the file', async () => {
+    const cwd = createServerDir({
+      files: {
+        [FILE]: '{\n  // note\n  "allowed_modules": ["@minecraft/server"],\n  "other": 1\n}\n',
+      },
+    });
+
+    await permissions({ cwd, debug: false }, { allow: ['@minecraft/server-net'] });
+
+    expect(fs.readFileSync(path.join(cwd, FILE), 'utf8')).toBe(
+      '{\n  // note\n  "allowed_modules": [\n    "@minecraft/server",\n    "@minecraft/server-net"\n  ],\n  "other": 1\n}\n',
+    );
   });
 
   it('creates the file when there is none', async () => {

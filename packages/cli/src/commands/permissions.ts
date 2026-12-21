@@ -46,19 +46,37 @@ export default async function permissions(
       ? applyChanges([...allowedModules], allow ?? [], deny ?? [])
       : await askModules(allowedModules);
 
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, JSON.stringify({ ...permissions, allowed_modules }, null, 2));
-
   const added = allowed_modules.filter((name) => !allowedModules.has(name));
   const removed = [...allowedModules].filter((name) => !allowed_modules.includes(name));
 
   console.log();
+  // compare as sets: the order of the choices may differ from the file's
+  if (!added.length && !removed.length) {
+    console.log(pc.dim('No changes'));
+    return;
+  }
   for (const name of added) console.log(pc.greenBright(`+ ${name}`));
   for (const name of removed) console.log(pc.redBright(`- ${name}`));
-  if (!added.length && !removed.length) console.log(pc.dim('No changes'));
+
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, updateAllowedModules(content, allowed_modules));
 
   console.log();
   console.log(pc.green('Successfully updated config/default/permissions.json!'));
+}
+
+/** Rewrite only "allowed_modules", keeping the comments and formatting of the rest of the file */
+function updateAllowedModules(content: string | undefined, allowed_modules: string[]): string {
+  if (!content?.trim()) return `${JSON.stringify({ allowed_modules }, null, 2)}\n`;
+
+  const edits = jsonc.modify(content, ['allowed_modules'], allowed_modules, {
+    formattingOptions: {
+      insertSpaces: true,
+      tabSize: 2,
+      eol: content.includes('\r\n') ? '\r\n' : '\n',
+    },
+  });
+  return jsonc.applyEdits(content, edits);
 }
 
 /** 指定されたモジュールだけを足し引きする。並びは今のまま、足すものは後ろに付ける */
