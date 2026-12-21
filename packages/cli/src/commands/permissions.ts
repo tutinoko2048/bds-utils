@@ -1,19 +1,12 @@
-import * as fs from 'node:fs';
-import * as path from 'node:path';
-import * as jsonc from 'jsonc-parser';
 import { checkbox, input, Separator } from '@inquirer/prompts';
 import figures from '@inquirer/figures';
 import pc from 'picocolors';
 import type { ArgValues } from 'gunshi';
-import { tryReadFileSync } from '../util';
+import { Permissions } from '../server';
 import type { permissionsArgs } from './args';
 import { assertInteractive, type CommandOptions } from './shared';
 
 const CUSTOM_MODULES_CHOICE = '__custom_modules__';
-
-interface PermissionsJson {
-  allowed_modules?: string[];
-}
 
 // Last updated: 2026/11/02
 const knownModules: string[] = [
@@ -36,10 +29,8 @@ export default async function permissions(
 ): Promise<void> {
   console.log(pc.bold(pc.green('📜  Script Permissions Editor')));
 
-  const filePath = path.join(cwd, 'config', 'default', 'permissions.json');
-  const content = tryReadFileSync(filePath);
-  const permissions: PermissionsJson = content ? (jsonc.parse(content) ?? {}) : {};
-  const allowedModules = new Set(permissions.allowed_modules ?? []);
+  const permissionsFile = new Permissions(cwd);
+  const allowedModules = new Set(permissionsFile.allowedModules);
 
   const allowed_modules =
     allow || deny
@@ -58,25 +49,10 @@ export default async function permissions(
   for (const name of added) console.log(pc.greenBright(`+ ${name}`));
   for (const name of removed) console.log(pc.redBright(`- ${name}`));
 
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, updateAllowedModules(content, allowed_modules));
+  permissionsFile.saveAllowedModules(allowed_modules);
 
   console.log();
   console.log(pc.green('Successfully updated config/default/permissions.json!'));
-}
-
-/** Rewrite only "allowed_modules", keeping the comments and formatting of the rest of the file */
-function updateAllowedModules(content: string | undefined, allowed_modules: string[]): string {
-  if (!content?.trim()) return `${JSON.stringify({ allowed_modules }, null, 2)}\n`;
-
-  const edits = jsonc.modify(content, ['allowed_modules'], allowed_modules, {
-    formattingOptions: {
-      insertSpaces: true,
-      tabSize: 2,
-      eol: content.includes('\r\n') ? '\r\n' : '\n',
-    },
-  });
-  return jsonc.applyEdits(content, edits);
 }
 
 /** 指定されたモジュールだけを足し引きする。並びは今のまま、足すものは後ろに付ける */

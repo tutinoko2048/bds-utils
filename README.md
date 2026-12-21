@@ -66,6 +66,7 @@ bds-utils -c <path-to-server> world-settings --enable gametest --disable voxel_s
 bds-utils -c <path-to-server> world-settings --education   # --no-education turns it off
 
 # packs of a world, by path or UUID
+# (script modules the enabled packs use but permissions.json does not allow are only reported)
 bds-utils -c <path-to-server> addon --enable ./server/development_behavior_packs/my_pack --enable <uuid>
 bds-utils -c <path-to-server> addon --disable <uuid>
 

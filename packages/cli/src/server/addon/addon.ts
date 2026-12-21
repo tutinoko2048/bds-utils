@@ -30,8 +30,11 @@ export class Addon {
     return this.manifest.header.uuid;
   }
 
-  get hasScript(): boolean {
-    return this.manifest.modules.some((module) => module.type === 'script');
+  /** dependencies に module_name で書かれたスクリプトモジュール（@minecraft/server など） */
+  get scriptModules(): string[] {
+    return (this.manifest.dependencies ?? []).flatMap((dependency) =>
+      dependency.module_name ? [dependency.module_name] : [],
+    );
   }
 
   static async readManifest(dirent: fs.Dirent): Promise<Manifest> {

@@ -100,12 +100,16 @@ export function readLevelDat(serverDir: string, world: string): Record<string, n
   return values;
 }
 
-/** manifest.json だけのパックを作り、そのフォルダを返す */
+/**
+ * manifest.json だけのパックを作り、そのフォルダを返す
+ * @param scriptModules dependencies に module_name で書くモジュール
+ */
 export function createPack(
   serverDir: string,
   relativePath: string,
   uuid: string,
   version: [number, number, number],
+  scriptModules: string[] = [],
 ): string {
   const packDir = path.join(serverDir, relativePath);
   writeFile(
@@ -115,7 +119,7 @@ export function createPack(
       format_version: 2,
       header: { name: path.basename(packDir), description: '', uuid, version },
       modules: [],
-      dependencies: [],
+      dependencies: scriptModules.map((module_name) => ({ module_name, version: '2.0.0' })),
     }),
   );
   return packDir;
@@ -132,9 +136,18 @@ export function writeFile(dir: string, file: string, content: string): void {
 }
 
 /** process.stdin が端末でないものとして `run` を実行する */
-export async function withoutTerminal<T>(run: () => Promise<T>): Promise<T> {
+export function withoutTerminal<T>(run: () => Promise<T>): Promise<T> {
+  return withStdinIsTTY(undefined, run);
+}
+
+/** process.stdin が端末であるものとして `run` を実行する。プロンプトはモックしておく */
+export function withTerminal<T>(run: () => Promise<T>): Promise<T> {
+  return withStdinIsTTY(true, run);
+}
+
+async function withStdinIsTTY<T>(isTTY: true | undefined, run: () => Promise<T>): Promise<T> {
   const original = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
-  Object.defineProperty(process.stdin, 'isTTY', { value: undefined, configurable: true });
+  Object.defineProperty(process.stdin, 'isTTY', { value: isTTY, configurable: true });
   try {
     return await run();
   } finally {
