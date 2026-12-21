@@ -2,9 +2,11 @@ import { ByteTag, CompoundTag, TagType } from '@serenityjs/nbt';
 import { checkbox, input, Separator } from '@inquirer/prompts';
 import figures from '@inquirer/figures';
 import pc from 'picocolors';
+import type { ArgValues } from 'gunshi';
 import { BedrockServer } from '../server';
-import { selectWorldPrompt } from '../prompts';
-import type { CommandOptions } from './shared';
+import { resolveWorld, selectWorldPrompt } from '../prompts';
+import type { worldSettingsArgs } from './args';
+import { assertInteractive, type CommandOptions } from './shared';
 
 const ignoredExperimentsKey = new Set(['experiments_ever_used', 'saved_with_toggled_experiments']);
 
@@ -44,17 +46,109 @@ const experimentList: Record<string, ExperimentEntry> = {
   jigsaw_structures: { name: 'Data-Driven Jigsaw Structures', isRemoved: true }, // removed in 1.21.131
 };
 
-export default async function worldSettings({ cwd }: CommandOptions): Promise<void> {
+type WorldSettingsValues = Partial<ArgValues<typeof worldSettingsArgs>>;
+
+export default async function worldSettings(
+  { cwd }: CommandOptions,
+  // can be an empty object when opened from the interactive menu
+  values: WorldSettingsValues,
+): Promise<void> {
   console.log(pc.bold(pc.green('🌏  World Settings Editor')));
+
+  const interactive = !values.enable && !values.disable && values.education === undefined;
+  if (interactive) {
+    assertInteractive(
+      'Pass --enable, --disable or --education/--no-education to edit world settings without prompts.',
+    );
+  }
 
   const server = new BedrockServer(cwd);
 
-  const world = await selectWorldPrompt(server);
+  const world = interactive
+    ? await selectWorldPrompt(server, values.world)
+    : resolveWorld(server, values.world);
 
   const root = world.levelDat.getRootTag();
   const experimentsTag = root.get<CompoundTag>('experiments');
   if (!experimentsTag) throw new Error('Missing experiments tag');
 
+  if (interactive) {
+    await askSettings(root, experimentsTag);
+  } else if (!applyChanges(root, experimentsTag, values)) {
+    console.log();
+    console.log(pc.dim('No changes'));
+    return;
+  }
+
+  world.levelDat.save();
+
+  console.log();
+  console.log(pc.green('Successfully updated experiments!'));
+}
+
+/**
+ * 指定された項目だけを切り替える
+ * @returns 何か変えたか
+ */
+function applyChanges(
+  root: CompoundTag,
+  experimentsTag: CompoundTag,
+  { enable = [], disable = [], education }: WorldSettingsValues,
+): boolean {
+  const both = enable.filter((key) => disable.includes(key));
+  if (both.length) throw new Error(`Both --enable and --disable are given for: ${both.join(', ')}`);
+
+  const notExperiments = [...enable, ...disable].filter((key) => ignoredExperimentsKey.has(key));
+  if (notExperiments.length) throw new Error(`Not an experiment: ${notExperiments.join(', ')}`);
+
+  const changes: string[] = [];
+  const isOn = (tag: CompoundTag, key: string) => tag.get<ByteTag>(key)?.valueOf() === 1;
+  const label = (key: string) => {
+    const name = experimentList[key]?.name;
+    return name ? `${name} (${key})` : key;
+  };
+
+  if (education !== undefined && isOn(root, EDUCATION_FEATURE_KEY) !== education) {
+    root.set(EDUCATION_FEATURE_KEY, new ByteTag(education ? 1 : 0));
+    changes.push(
+      education
+        ? pc.greenBright('+ Minecraft Education Features')
+        : pc.redBright('- Minecraft Education Features'),
+    );
+  }
+
+  for (const key of new Set(enable)) {
+    const entry = experimentList[key];
+    if (!entry && !experimentsTag.has(key)) {
+      console.warn(pc.yellow(`${figures.warning}  Unknown experiment: ${key} (enabled anyway)`));
+    } else if (entry?.isRemoved) {
+      console.warn(
+        pc.yellow(
+          `${figures.warning}  ${label(key)} is no longer in the game as of ${LAST_UPDATED_VERSION} (enabled anyway)`,
+        ),
+      );
+    }
+
+    if (isOn(experimentsTag, key)) continue;
+    experimentsTag.set(key, new ByteTag(1));
+    changes.push(pc.greenBright(`+ ${label(key)}`));
+  }
+
+  for (const key of new Set(disable)) {
+    // 対話と同じく、level.dat にない項目は足さない
+    if (!isOn(experimentsTag, key)) continue;
+    experimentsTag.set(key, new ByteTag(0));
+    changes.push(pc.redBright(`- ${label(key)}`));
+  }
+
+  if (changes.length) {
+    console.log();
+    for (const change of changes) console.log(change);
+  }
+  return changes.length > 0;
+}
+
+async function askSettings(root: CompoundTag, experimentsTag: CompoundTag): Promise<void> {
   const experimentStates: Map<string, ExperimentEntry & { defaultValue: boolean }> = new Map();
   // get existing values
   for (const [key, tag] of experimentsTag.entries()) {
@@ -146,9 +240,4 @@ export default async function worldSettings({ cwd }: CommandOptions): Promise<vo
   for (const key of customKeys) {
     experimentsTag.set(key, new ByteTag(1));
   }
-
-  world.levelDat.save();
-
-  console.log();
-  console.log(pc.green('Successfully updated experiments!'));
 }

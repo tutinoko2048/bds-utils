@@ -31,6 +31,16 @@ export function resolveOptions(values: { cwd?: string; debug: boolean }): Comman
   };
 }
 
+/**
+ * 対話に入る前に呼ぶ。端末がないとプロンプトで止まったままになるので、
+ * CI などから引数なしで呼ばれたときはここでエラーにする
+ * @param hint 対話なしで使うための引数の案内
+ */
+export function assertInteractive(hint: string): void {
+  if (process.stdin.isTTY) return;
+  throw new Error(`No terminal to show the prompt in. ${hint}`);
+}
+
 /** バナー表示とエラー処理を共通化したコマンド本体のラッパー */
 export async function runAction(
   options: CommandOptions,

@@ -1,5 +1,6 @@
 import { lazy, type Args } from 'gunshi';
 import { installArgs } from '@bds-utils/updater-core/args';
+import { addonArgs, permissionsArgs, restoreLevelDatArgs, worldSettingsArgs } from './args';
 import { globalArgs, resolveOptions, runAction, type CommandOptions } from './shared';
 
 export interface Tool {
@@ -32,24 +33,28 @@ export const tools: Tool[] = [
     name: 'addon',
     title: '📦  Addon Manager',
     description: 'Manage addons for Bedrock Server',
+    args: addonArgs,
     load: () => import('./addon'),
   },
   {
     name: 'world-settings',
     title: '🌏  World Settings Editor',
     description: 'Edit world settings and experimental features',
+    args: worldSettingsArgs,
     load: () => import('./world-settings'),
   },
   {
     name: 'permissions',
     title: '📜  Script Permissions Editor',
     description: 'Edit allowed script modules in config/default/permissions.json',
+    args: permissionsArgs,
     load: () => import('./permissions'),
   },
   {
     name: 'restore-leveldat',
     title: '🔄  Level.dat Restorer',
     description: 'Restore the level.dat file from level.dat_old',
+    args: restoreLevelDatArgs,
     load: () => import('./restore-leveldat'),
   },
 ];
