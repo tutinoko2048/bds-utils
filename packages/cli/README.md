@@ -17,3 +17,5 @@ Utility CLI tool for Bedrock Dedicated Server
 - Addon Manager
   - Add/remove addon to world
   - Automatically detect script modules and add them to `permissions.json`
+
+Each tool also runs without prompts when given options, for scripts and CI: see [Non-interactive use](https://github.com/tutinoko2048/bds-utils#bds-utils).

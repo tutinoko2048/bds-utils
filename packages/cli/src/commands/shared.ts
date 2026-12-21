@@ -9,7 +9,7 @@ export const globalArgs = {
   cwd: {
     type: 'string',
     short: 'c',
-    description: 'Set the working directory (default: current directory)',
+    description: 'Path to the server folder (default: current directory)',
   },
   debug: {
     type: 'boolean',
@@ -29,6 +29,16 @@ export function resolveOptions(values: { cwd?: string; debug: boolean }): Comman
     cwd: path.resolve(values.cwd ?? process.cwd()),
     debug: values.debug,
   };
+}
+
+/**
+ * 対話に入る前に呼ぶ。端末がないとプロンプトで止まったままになるので、
+ * CI などから引数なしで呼ばれたときはここでエラーにする
+ * @param hint 対話なしで使うための引数の案内
+ */
+export function assertInteractive(hint: string): void {
+  if (process.stdin.isTTY) return;
+  throw new Error(`No terminal to show the prompt in. ${hint}`);
 }
 
 /** バナー表示とエラー処理を共通化したコマンド本体のラッパー */

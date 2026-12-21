@@ -49,7 +49,35 @@ Each tool can also be launched directly as a subcommand:
 | `bds-utils permissions`      | Script Permissions Editor |
 | `bds-utils restore-leveldat` | Level.dat Restorer        |
 
+To use a tool on a server in another folder, put `-c` before the command: `bds-utils -c <path-to-server> update`.
+
 Run `bds-utils --help` for all commands and options.
+
+**Non-interactive use:**
+
+`addon`, `world-settings`, `permissions` and `restore-leveldat` run without prompts when you give them what to change, so they can run from scripts and CI. Only what you give is changed, and running the same command again changes nothing. Each option can be repeated.
+
+```bash
+# allowed_modules in config/default/permissions.json
+bds-utils -c <path-to-server> permissions --allow @minecraft/server-net --deny @minecraft/server-ui
+
+# experiments of a world, by their keys in level.dat (Beta APIs is gametest)
+bds-utils -c <path-to-server> world-settings --enable gametest --disable voxel_shapes
+bds-utils -c <path-to-server> world-settings --education   # --no-education turns it off
+
+# packs of a world, by path or UUID
+bds-utils -c <path-to-server> addon --enable ./server/development_behavior_packs/my_pack --enable <uuid>
+bds-utils -c <path-to-server> addon --disable <uuid>
+
+# level.dat of a world, from level.dat_old
+bds-utils -c <path-to-server> restore-leveldat --yes
+```
+
+- The commands that edit a world use the world in `level-name` of `server.properties`. Choose another with `--world` (`-w`) and the folder name under `worlds/`. `--world` alone only skips the world selection.
+- A new server has no world until it starts once, so start it once before using these commands. Stop the server before changing a world: it writes `level.dat` while running and may overwrite your change.
+- An experiment key or a module that the tool does not know is written with a warning, so a typo does not go unnoticed.
+- `addon` looks for packs in `development_behavior_packs` and `development_resource_packs`, and in `behavior_packs` and `resource_packs` of the world, and finds from there whether a pack is a behavior or resource pack. A path is relative to the directory you run the command in, not to `-c`. A pack that is not enabled yet is added after the enabled packs, and when another version of it is enabled, the version is replaced in place.
+- Without these options, the commands open the prompts as before. When there is no terminal to show them in (such as in CI), they exit with a non-zero code instead of waiting for input.
 
 **Shell completion:**
 

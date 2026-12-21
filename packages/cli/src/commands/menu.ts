@@ -10,7 +10,8 @@ export const menuCommand = define({
   examples: [
     'bds-utils',
     'bds-utils --cwd /path/to/server',
-    'bds-utils update -c /path/to/server',
+    'bds-utils -c /path/to/server update',
+    'bds-utils -c /path/to/server world-settings --enable gametest',
   ].join('\n'),
   run: (ctx) => runAction(resolveOptions(ctx.values), selectTool),
 });

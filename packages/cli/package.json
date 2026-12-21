@@ -29,6 +29,7 @@
     "compile:linux": "bun run compile:prod --target=bun-linux-x64 --outfile build/bds-utils-linux",
     "compile:windows": "bun run compile:prod --target=bun-windows-x64 --outfile build/bds-utils-windows",
     "typecheck": "tsc --noEmit",
+    "test": "vp test run",
     "dev": "bun src/main.ts -c ../../test --debug"
   },
   "dependencies": {

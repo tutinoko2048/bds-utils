@@ -75,3 +75,7 @@ jobs:
       - name: Test updater-core
         working-directory: packages/updater-core
         run: bun run test
+
+      - name: Test cli
+        working-directory: packages/cli
+        run: bun run test

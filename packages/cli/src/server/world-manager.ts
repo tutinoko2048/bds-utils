@@ -9,6 +9,9 @@ export class WorldManager {
     serverPath: string,
     public readonly worldsPath: string,
   ) {
+    // 一度も起動していない鯖には worlds/ がない
+    if (!fs.existsSync(this.worldsPath)) return;
+
     for (const dirent of fs.readdirSync(this.worldsPath, { withFileTypes: true })) {
       if (!dirent.isDirectory()) continue;
 
