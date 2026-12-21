@@ -10,7 +10,8 @@ import { normalizeVersion } from '../util';
 import type { addonArgs } from './args';
 import { assertInteractive, type CommandOptions } from './shared';
 
-const orange = (str: string) => `\x1b[38;5;214m${str}\x1b[0m`;
+// picocolors has no 256-color helper; follow its color detection (NO_COLOR, --no-color, ...)
+const orange = (str: string) => (pc.isColorSupported ? `\x1b[38;5;214m${str}\x1b[39m` : str);
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
