@@ -1,8 +1,25 @@
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { confirm, select } from '@inquirer/prompts';
+import sortableCheckbox from 'inquirer-sortable-checkbox';
 import addon from '../src/commands/addon';
 import type { PackData, Uuid } from '../src/server';
-import { createPack, createServerDir, readJson, removeTempDirs, withoutTerminal } from './helpers';
+import {
+  createPack,
+  createServerDir,
+  readJson,
+  removeTempDirs,
+  withoutTerminal,
+  withTerminal,
+} from './helpers';
+
+vi.mock('@inquirer/prompts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@inquirer/prompts')>()),
+  select: vi.fn(),
+  confirm: vi.fn(),
+}));
+vi.mock('inquirer-sortable-checkbox', () => ({ default: vi.fn() }));
 
 const BP = '11111111-1111-4111-8111-111111111111';
 const RP = '22222222-2222-4222-8222-222222222222';
@@ -10,14 +27,18 @@ const OTHER = '33333333-3333-4333-8333-333333333333';
 
 const BEHAVIOR_JSON = 'worlds/main/world_behavior_packs.json';
 const RESOURCE_JSON = 'worlds/main/world_resource_packs.json';
+const PERMISSIONS_JSON = 'config/default/permissions.json';
 
 const pack = (uuid: string, version: [number, number, number]): PackData => ({
   pack_id: uuid as Uuid,
   version,
 });
 
+let warn: ReturnType<typeof vi.spyOn>;
+
 beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
+  warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
 afterEach(() => {
@@ -136,5 +157,97 @@ describe('addon without prompts', () => {
     await expect(withoutTerminal(() => addon({ cwd, debug: false }, {}))).rejects.toThrow(
       'No terminal',
     );
+  });
+});
+
+/** BP が @minecraft/server と @minecraft/server-net を使い、@minecraft/server だけが許可されている鯖 */
+function createServerWithScript() {
+  const cwd = createServerDir({
+    levelName: 'main',
+    worlds: { main: { behaviorPacks: [pack(OTHER, [1, 0, 0])] } },
+    files: { [PERMISSIONS_JSON]: JSON.stringify({ allowed_modules: ['@minecraft/server'] }) },
+  });
+  createPack(
+    cwd,
+    'development_behavior_packs/bp',
+    BP,
+    [1, 0, 0],
+    ['@minecraft/server', '@minecraft/server-net'],
+  );
+  return cwd;
+}
+
+describe('script modules without prompts', () => {
+  it('warns about modules not in permissions.json without changing it', async () => {
+    const cwd = createServerWithScript();
+    const original = fs.readFileSync(path.join(cwd, PERMISSIONS_JSON), 'utf8');
+
+    await addon({ cwd, debug: false }, { enable: [BP] });
+
+    const output = warn.mock.calls.flat().join('\n');
+    expect(output).toContain('@minecraft/server-net');
+    expect(output).toContain('permissions --allow @minecraft/server-net');
+    expect(output).not.toContain('--allow @minecraft/server ');
+    expect(fs.readFileSync(path.join(cwd, PERMISSIONS_JSON), 'utf8')).toBe(original);
+  });
+
+  it('says nothing when the modules are allowed', async () => {
+    const cwd = createServerWithScript();
+    await addon({ cwd, debug: false }, { enable: [BP] });
+    warn.mockClear();
+
+    // すでに有効なパックは調べない
+    await addon({ cwd, debug: false }, { enable: [BP] });
+    expect(warn).not.toHaveBeenCalled();
+
+    fs.writeFileSync(
+      path.join(cwd, PERMISSIONS_JSON),
+      JSON.stringify({ allowed_modules: ['@minecraft/server', '@minecraft/server-net'] }),
+    );
+    await addon({ cwd, debug: false }, { disable: [BP] });
+    await addon({ cwd, debug: false }, { enable: [BP] });
+    expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('script modules with prompts', () => {
+  beforeEach(() => {
+    // 「Edit behavior packs」を選び、すべてのパックにチェックを入れる
+    vi.mocked(select).mockImplementation((async ({ choices }: any) => choices[0].value) as any);
+    vi.mocked(sortableCheckbox).mockImplementation((async ({ choices }: any) =>
+      choices.map((choice: any) => choice.value)) as any);
+  });
+
+  it('adds the modules to permissions.json when confirmed', async () => {
+    const cwd = createServerWithScript();
+    vi.mocked(confirm).mockResolvedValue(true);
+
+    await withTerminal(() => addon({ cwd, debug: false }, {}));
+
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(readJson(cwd, PERMISSIONS_JSON)).toEqual({
+      allowed_modules: ['@minecraft/server', '@minecraft/server-net'],
+    });
+    expect(readJson(cwd, BEHAVIOR_JSON)).toEqual([pack(OTHER, [1, 0, 0]), pack(BP, [1, 0, 0])]);
+  });
+
+  it('leaves permissions.json alone when declined', async () => {
+    const cwd = createServerWithScript();
+    const original = fs.readFileSync(path.join(cwd, PERMISSIONS_JSON), 'utf8');
+    vi.mocked(confirm).mockResolvedValue(false);
+
+    await withTerminal(() => addon({ cwd, debug: false }, {}));
+
+    expect(fs.readFileSync(path.join(cwd, PERMISSIONS_JSON), 'utf8')).toBe(original);
+    expect(readJson(cwd, BEHAVIOR_JSON)).toEqual([pack(OTHER, [1, 0, 0]), pack(BP, [1, 0, 0])]);
+  });
+
+  it('does not ask about packs that were already enabled', async () => {
+    const cwd = createServerWithScript();
+    await addon({ cwd, debug: false }, { enable: [BP] });
+
+    await withTerminal(() => addon({ cwd, debug: false }, {}));
+
+    expect(confirm).not.toHaveBeenCalled();
   });
 });

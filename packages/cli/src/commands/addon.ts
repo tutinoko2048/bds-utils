@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 import pc from 'picocolors';
-import { select } from '@inquirer/prompts';
+import { confirm, select } from '@inquirer/prompts';
 import figures from '@inquirer/figures';
 import sortableCheckbox from 'inquirer-sortable-checkbox';
 import type { ArgValues } from 'gunshi';
-import { Addon, AddonType, BedrockServer, PackData, Uuid, World } from '../server';
+import { Addon, AddonType, BedrockServer, PackData, Permissions, Uuid, World } from '../server';
 import { resolveWorld, selectWorldPrompt } from '../prompts';
 import { normalizeVersion } from '../util';
 import type { addonArgs } from './args';
@@ -82,6 +82,8 @@ async function applyChanges(
   }
 
   const changes: string[] = [];
+  // 新しく有効にしたパックと、バージョンを差し替えたパック
+  const enabledAddons: Addon[] = [];
 
   for (const type of ADDON_TYPES) {
     const current = world.addons.getEnabledPacks(type);
@@ -117,6 +119,7 @@ async function applyChanges(
       } else {
         continue;
       }
+      enabledAddons.push(addon);
       changed = true;
     }
 
@@ -133,6 +136,8 @@ async function applyChanges(
   for (const change of changes) console.log(change);
 
   console.log(`\n${pc.green('Successfully saved enabled packs!')}`);
+
+  warnMissingModules(serverPath, enabledAddons);
 }
 
 /**
@@ -224,6 +229,66 @@ async function editAddon(serverPath: string, type: AddonType, worldName?: string
   );
 
   console.log(`\n${pc.green('Successfully saved enabled packs!')}`);
+
+  // すでに有効だったパックは、わざと許可していないこともあるので聞かない
+  const enabledAddons = result.flatMap(({ addon }) =>
+    addon && !enabledPacks.some((pack) => addon.equals(pack)) ? [addon] : [],
+  );
+  await askMissingModules(serverPath, enabledAddons);
+}
+
+/**
+ * パックが使うスクリプトモジュールのうち、permissions.json で許可されていないもの。
+ * モジュール名と、それを使うパックの名前を返す
+ */
+function findMissingModules(permissions: Permissions, addons: Addon[]): Map<string, string[]> {
+  const missing = new Map<string, string[]>();
+  for (const addon of addons) {
+    for (const name of addon.scriptModules) {
+      if (permissions.allowedModules.includes(name)) continue;
+      missing.set(name, [...new Set([...(missing.get(name) ?? []), addon.name])]);
+    }
+  }
+  return missing;
+}
+
+const MISSING_MODULES_HEADING =
+  'These packs use script modules not allowed in config/default/permissions.json:';
+
+function formatMissingModules(missing: Map<string, string[]>): string[] {
+  return [...missing].map(([name, packs]) => `  ${name} ${pc.dim(`(${packs.join(', ')})`)}`);
+}
+
+/** 対話モード。許可されていないモジュールがあれば、permissions.json に足すか聞く */
+async function askMissingModules(serverPath: string, addons: Addon[]): Promise<void> {
+  const permissions = new Permissions(serverPath);
+  const missing = findMissingModules(permissions, addons);
+  if (!missing.size) return;
+
+  console.log(`\n${MISSING_MODULES_HEADING}`);
+  for (const line of formatMissingModules(missing)) console.log(line);
+
+  const add = await confirm({ message: 'Add them to allowed_modules?', default: true });
+  if (!add) return;
+
+  permissions.saveAllowedModules([...permissions.allowedModules, ...missing.keys()]);
+  console.log(`\n${pc.green('Successfully updated config/default/permissions.json!')}`);
+}
+
+/** 非対話モード。許可されていないモジュールがあれば知らせるだけで、permissions.json は変えない */
+function warnMissingModules(serverPath: string, addons: Addon[]): void {
+  const missing = findMissingModules(new Permissions(serverPath), addons);
+  if (!missing.size) return;
+
+  const cwdOption =
+    serverPath === path.resolve()
+      ? ''
+      : ` -c ${/\s/.test(serverPath) ? `"${serverPath}"` : serverPath}`;
+  const allowOptions = [...missing.keys()].map((name) => `--allow ${name}`).join(' ');
+
+  console.warn(pc.yellow(`\n${figures.warning}  ${MISSING_MODULES_HEADING}`));
+  for (const line of formatMissingModules(missing)) console.warn(line);
+  console.warn(`Allow them with: bds-utils${cwdOption} permissions ${allowOptions}`);
 }
 
 function formatName(addon: Addon | PackData, serverPath: string): string {
