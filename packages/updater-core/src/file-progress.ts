@@ -1,5 +1,38 @@
 import pc from 'picocolors';
 
+const MAX_NAME_LENGTH = 35;
+
+/**
+ * 表示用に相対パスをフォルダ部分 (末尾の区切り文字込み) とファイル名に分ける。
+ * max を超えるときはファイル名は切らず、中間のフォルダ名から `...` にまとめていく。
+ * 例: `a/b/c/d/file.json` → `a/.../d/file.json` → `a/.../file.json` → `.../file.json`
+ */
+export function shortenPath(
+  relPath: string,
+  max: number = MAX_NAME_LENGTH,
+): { dir: string; file: string } {
+  const sepIndex = Math.max(relPath.lastIndexOf('/'), relPath.lastIndexOf('\\'));
+  const dir = relPath.slice(0, sepIndex + 1);
+  const file = relPath.slice(sepIndex + 1);
+  if (!dir || dir.length + file.length <= max) return { dir, file };
+
+  // 区切り文字ごとに保持して、Windows の \ と設定の / が混ざっても元の表記で出す
+  const folders: { name: string; sep: string }[] = [];
+  const re = /([^\\/]*)([\\/])/g;
+  for (let m; (m = re.exec(dir));) folders.push({ name: m[1], sep: m[2] });
+
+  const join = (list: typeof folders) => list.map((f) => f.name + f.sep).join('');
+  const first = folders[0];
+  // 先頭と末尾 tail 個を残し、間を ... にする (最低 1 つは省略する)
+  for (let tail = folders.length - 2; tail >= 0; tail--) {
+    const dropped = folders[folders.length - tail - 1];
+    const candidate =
+      join([first]) + '...' + dropped.sep + join(folders.slice(folders.length - tail));
+    if (candidate.length + file.length <= max) return { dir: candidate, file };
+  }
+  return { dir: '...' + folders[folders.length - 1].sep, file };
+}
+
 interface TrackedItem {
   status: 'pending' | 'processing' | 'completed' | 'error';
   type: 'REPLACE' | 'KEEP' | 'MERGE';
@@ -98,8 +131,9 @@ export class FileProgressTracker {
     const statusIcon = this.getStatusIcon(item.status);
     const typeTag = this.getTypeTag(item.type);
     const nameColor = this.getNameColor(item.status, item.type);
-    const displayName = name.length > 35 ? '...' + name.slice(-32) : name;
-    return `  ${statusIcon}  ${typeTag} ${nameColor(displayName)}${item.message ? pc.red(` - ${item.message}`) : ''}`;
+    const { dir, file } = shortenPath(name);
+    const displayName = (dir ? pc.dim(dir) : '') + nameColor(file);
+    return `  ${statusIcon}  ${typeTag} ${displayName}${item.message ? pc.red(` - ${item.message}`) : ''}`;
   }
 
   private getStatusIcon(status: string): string {

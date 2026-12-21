@@ -261,17 +261,17 @@ export class Installer {
 
       if (result === undefined) {
         // replace
-        tracker.addItem(item.name, 'REPLACE');
+        tracker.addItem(relPath, 'REPLACE');
         tasks.push(
           (async () => {
-            tracker.startProcessing(item.name);
+            tracker.startProcessing(relPath);
             try {
               // キャッシュは同じドライブにあるので、移動なら中身を書き直さずに済む
               await safeRename(newPath, oldPath);
-              tracker.completeItem(item.name);
+              tracker.completeItem(relPath);
             } catch (err: any) {
-              const errorMsg = `Failed to replace ${item.name}: ${err.message}`;
-              tracker.errorItem(item.name, errorMsg);
+              const errorMsg = `Failed to replace ${relPath}: ${err.message}`;
+              tracker.errorItem(relPath, errorMsg);
               errors.push(errorMsg);
             }
           })(),
