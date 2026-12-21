@@ -49,6 +49,8 @@ Each tool can also be launched directly as a subcommand:
 | `bds-utils permissions`      | Script Permissions Editor |
 | `bds-utils restore-leveldat` | Level.dat Restorer        |
 
+To use a tool on a server in another folder, put `-c` before the command: `bds-utils -c <path-to-server> update`.
+
 Run `bds-utils --help` for all commands and options.
 
 **Non-interactive use:**
@@ -57,18 +59,18 @@ Run `bds-utils --help` for all commands and options.
 
 ```bash
 # allowed_modules in config/default/permissions.json
-bds-utils permissions --allow @minecraft/server-net --deny @minecraft/server-ui -c <path-to-server>
+bds-utils -c <path-to-server> permissions --allow @minecraft/server-net --deny @minecraft/server-ui
 
 # experiments of a world, by their keys in level.dat (Beta APIs is gametest)
-bds-utils world-settings --enable gametest --disable voxel_shapes -c <path-to-server>
-bds-utils world-settings --education -c <path-to-server>   # --no-education turns it off
+bds-utils -c <path-to-server> world-settings --enable gametest --disable voxel_shapes
+bds-utils -c <path-to-server> world-settings --education   # --no-education turns it off
 
 # packs of a world, by path or UUID
-bds-utils addon --enable ./server/development_behavior_packs/my_pack --enable <uuid> -c <path-to-server>
-bds-utils addon --disable <uuid> -c <path-to-server>
+bds-utils -c <path-to-server> addon --enable ./server/development_behavior_packs/my_pack --enable <uuid>
+bds-utils -c <path-to-server> addon --disable <uuid>
 
 # level.dat of a world, from level.dat_old
-bds-utils restore-leveldat --yes -c <path-to-server>
+bds-utils -c <path-to-server> restore-leveldat --yes
 ```
 
 - The commands that edit a world use the world in `level-name` of `server.properties`. Choose another with `--world` (`-w`) and the folder name under `worlds/`. `--world` alone only skips the world selection.

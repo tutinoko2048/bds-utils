@@ -9,7 +9,7 @@ export const globalArgs = {
   cwd: {
     type: 'string',
     short: 'c',
-    description: 'Set the working directory (default: current directory)',
+    description: 'Path to the server folder (default: current directory)',
   },
   debug: {
     type: 'boolean',
