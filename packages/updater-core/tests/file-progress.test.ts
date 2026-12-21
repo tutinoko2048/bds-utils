@@ -1,6 +1,6 @@
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { FileProgressTracker } from '../src/file-progress';
+import { FileProgressTracker, shortenPath } from '../src/file-progress';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -64,5 +64,59 @@ describe('FileProgressTracker', () => {
       expect.stringMatching(/✓\s+KEEP\s+b\.json/),
       expect.stringMatching(/✗\s+MERGE\s+c\.properties - broken/),
     ]);
+  });
+});
+
+describe('shortenPath', () => {
+  const show = (p: string, max?: number) => {
+    const { dir, file } = shortenPath(p, max);
+    return dir + file;
+  };
+
+  it('トップレベルはファイル名だけ', () => {
+    expect(shortenPath('server.properties')).toEqual({ dir: '', file: 'server.properties' });
+  });
+
+  it('収まるパスは省略せず、フォルダ部分とファイル名に分ける', () => {
+    expect(shortenPath('config/default/permissions.json')).toEqual({
+      dir: 'config/default/',
+      file: 'permissions.json',
+    });
+  });
+
+  it('長いネストは中間のフォルダから ... にまとめ、ファイル名は残す', () => {
+    expect(show('aa/bb/cc/dd/file.json', 21)).toBe('aa/bb/cc/dd/file.json');
+    expect(show('aa/bb/cc/dd/file.json', 20)).toBe('aa/.../dd/file.json');
+    expect(show('aa/bb/cc/dd/file.json', 18)).toBe('aa/.../file.json');
+    expect(show('aa/bb/cc/dd/file.json', 15)).toBe('.../file.json');
+    expect(shortenPath('behavior_packs/vanilla_1.21.0/entities/armor_stand.json')).toEqual({
+      dir: 'behavior_packs/.../',
+      file: 'armor_stand.json',
+    });
+  });
+
+  it('ファイル名自体が長くても切らない', () => {
+    const file = 'a_very_long_file_name_that_exceeds_the_limit.json';
+    expect(shortenPath(file)).toEqual({ dir: '', file });
+    expect(shortenPath(`dir/sub/${file}`)).toEqual({ dir: '.../', file });
+  });
+
+  it('区切り文字は \\ も扱い、元の表記のまま出す', () => {
+    expect(shortenPath('config\\default\\permissions.json')).toEqual({
+      dir: 'config\\default\\',
+      file: 'permissions.json',
+    });
+    expect(show('aa\\bb\\cc\\dd\\file.json', 20)).toBe('aa\\...\\dd\\file.json');
+    expect(show('aa/bb\\cc/dd\\file.json', 20)).toBe('aa/.../dd\\file.json');
+  });
+
+  it('表示では相対パスのまま出す', () => {
+    const output = capture();
+    const tracker = new FileProgressTracker(false);
+    tracker.addItem('config/default/permissions.json', 'REPLACE');
+    tracker.completeItem('config/default/permissions.json');
+    tracker.finish();
+
+    expect(output.lines()[0]).toMatch(/✓\s+REPLACE\s+config\/default\/permissions\.json$/);
   });
 });
