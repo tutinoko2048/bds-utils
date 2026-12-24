@@ -45,8 +45,9 @@ export function assertInteractive(hint: string): void {
 export async function runAction(
   options: CommandOptions,
   action: (options: CommandOptions) => Promise<void>,
+  { banner = true }: { banner?: boolean } = {},
 ): Promise<void> {
-  console.log(pc.bold(pc.whiteBright(`bds-utils v${packageJson.version}\n`)));
+  if (banner) console.log(pc.bold(pc.whiteBright(`bds-utils v${packageJson.version}\n`)));
 
   try {
     await action(options);

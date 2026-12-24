@@ -55,6 +55,15 @@ export const addonArgs = {
   },
 } as const satisfies Args;
 
+export const statusArgs = {
+  world: worldArg,
+  json: {
+    type: 'boolean',
+    default: false,
+    description: 'Print the status as JSON',
+  },
+} as const satisfies Args;
+
 export const restoreLevelDatArgs = {
   world: worldArg,
   yes: {

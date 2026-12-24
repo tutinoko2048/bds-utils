@@ -8,9 +8,12 @@ import { resolveWorld, selectWorldPrompt } from '../prompts';
 import type { worldSettingsArgs } from './args';
 import { assertInteractive, type CommandOptions } from './shared';
 
-const ignoredExperimentsKey = new Set(['experiments_ever_used', 'saved_with_toggled_experiments']);
+export const ignoredExperimentsKey = new Set([
+  'experiments_ever_used',
+  'saved_with_toggled_experiments',
+]);
 
-const EDUCATION_FEATURE_KEY = 'educationFeaturesEnabled';
+export const EDUCATION_FEATURE_KEY = 'educationFeaturesEnabled';
 const CUSTOM_KEYS_CHOICE = '__custom_keys__';
 
 interface ExperimentEntry {
@@ -45,6 +48,13 @@ const experimentList: Record<string, ExperimentEntry> = {
   data_driven_biomes: { name: 'Custom biomes', isRemoved: true }, // removed in 1.21.131
   jigsaw_structures: { name: 'Data-Driven Jigsaw Structures', isRemoved: true }, // removed in 1.21.131
 };
+
+export function formatExperiment(key: string): string {
+  const name = experimentList[key]?.name;
+  return name ? `${name} (${key})` : key;
+}
+
+export const isFlagOn = (tag: CompoundTag, key: string) => tag.get<ByteTag>(key)?.valueOf() === 1;
 
 type WorldSettingsValues = Partial<ArgValues<typeof worldSettingsArgs>>;
 
@@ -103,13 +113,8 @@ function applyChanges(
   if (notExperiments.length) throw new Error(`Not an experiment: ${notExperiments.join(', ')}`);
 
   const changes: string[] = [];
-  const isOn = (tag: CompoundTag, key: string) => tag.get<ByteTag>(key)?.valueOf() === 1;
-  const label = (key: string) => {
-    const name = experimentList[key]?.name;
-    return name ? `${name} (${key})` : key;
-  };
 
-  if (education !== undefined && isOn(root, EDUCATION_FEATURE_KEY) !== education) {
+  if (education !== undefined && isFlagOn(root, EDUCATION_FEATURE_KEY) !== education) {
     root.set(EDUCATION_FEATURE_KEY, new ByteTag(education ? 1 : 0));
     changes.push(
       education
@@ -125,21 +130,21 @@ function applyChanges(
     } else if (entry?.isRemoved) {
       console.warn(
         pc.yellow(
-          `${figures.warning}  ${label(key)} is no longer in the game as of ${LAST_UPDATED_VERSION} (enabled anyway)`,
+          `${figures.warning}  ${formatExperiment(key)} is no longer in the game as of ${LAST_UPDATED_VERSION} (enabled anyway)`,
         ),
       );
     }
 
-    if (isOn(experimentsTag, key)) continue;
+    if (isFlagOn(experimentsTag, key)) continue;
     experimentsTag.set(key, new ByteTag(1));
-    changes.push(pc.greenBright(`+ ${label(key)}`));
+    changes.push(pc.greenBright(`+ ${formatExperiment(key)}`));
   }
 
   for (const key of new Set(disable)) {
     // 対話と同じく、level.dat にない項目は足さない
-    if (!isOn(experimentsTag, key)) continue;
+    if (!isFlagOn(experimentsTag, key)) continue;
     experimentsTag.set(key, new ByteTag(0));
-    changes.push(pc.redBright(`- ${label(key)}`));
+    changes.push(pc.redBright(`- ${formatExperiment(key)}`));
   }
 
   if (changes.length) {

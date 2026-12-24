@@ -1,6 +1,12 @@
 import { lazy, type Args } from 'gunshi';
 import { installArgs } from '@bds-utils/updater-core/args';
-import { addonArgs, permissionsArgs, restoreLevelDatArgs, worldSettingsArgs } from './args';
+import {
+  addonArgs,
+  permissionsArgs,
+  restoreLevelDatArgs,
+  statusArgs,
+  worldSettingsArgs,
+} from './args';
 import { globalArgs, resolveOptions, runAction, type CommandOptions } from './shared';
 
 export interface Tool {
@@ -57,13 +63,24 @@ export const tools: Tool[] = [
     args: restoreLevelDatArgs,
     load: () => import('./restore-leveldat'),
   },
+  {
+    name: 'status',
+    title: '🔎  Server Status',
+    description: 'Show the version, enabled packs, experiments and allowed script modules',
+    args: statusArgs,
+    load: () => import('./status'),
+  },
 ];
 
 function toCommand(tool: Tool) {
   return lazy(
     async () => {
       const { default: run } = await tool.load();
-      return (ctx) => runAction(resolveOptions(ctx.values), (options) => run(options, ctx.values));
+      return (ctx) =>
+        runAction(resolveOptions(ctx.values), (options) => run(options, ctx.values), {
+          // 標準出力を JSON だけにする
+          banner: !('json' in ctx.values && ctx.values.json),
+        });
     },
     {
       name: tool.name,

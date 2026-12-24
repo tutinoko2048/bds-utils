@@ -14,6 +14,8 @@ Utility CLI tool for Bedrock Dedicated Server
   - Edit allowed script modules in `config/default/permissions.json`
 - Level.dat Restorer
 - Server Updater
+- Server Status
+  - Show the version, enabled packs, experiments and allowed script modules, also as JSON
 - Addon Manager
   - Add/remove addon to world
   - Detect script modules used by newly enabled packs and offer to add them to `permissions.json`

@@ -76,6 +76,11 @@ jobs:
         working-directory: packages/updater-core
         run: bun run test
 
+      # cli は updater-core の dist を読み込むので先にビルドしておく
+      - name: Build updater-core
+        working-directory: packages/updater-core
+        run: bun run build
+
       - name: Test cli
         working-directory: packages/cli
         run: bun run test
