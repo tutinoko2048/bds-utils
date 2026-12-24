@@ -15,6 +15,7 @@ A utility management tool for Bedrock Dedicated Server.
 - 🌏 World Settings Editor - Edit world settings and experimental features (custom experiment keys supported)
 - 📜 Script Permissions Editor - Edit allowed script modules in `config/default/permissions.json`
 - 🔄 Level.dat Restorer - Restore level.dat file from level.dat_old
+- 🔎 Server Status - Show the version, enabled packs, experiments and allowed script modules (`--json` for scripts)
 
 **Installation:**
 
@@ -48,6 +49,7 @@ Each tool can also be launched directly as a subcommand:
 | `bds-utils world-settings`   | World Settings Editor     |
 | `bds-utils permissions`      | Script Permissions Editor |
 | `bds-utils restore-leveldat` | Level.dat Restorer        |
+| `bds-utils status`           | Server Status             |
 
 To use a tool on a server in another folder, put `-c` before the command: `bds-utils -c <path-to-server> update`.
 
@@ -79,6 +81,45 @@ bds-utils -c <path-to-server> restore-leveldat --yes
 - An experiment key or a module that the tool does not know is written with a warning, so a typo does not go unnoticed.
 - `addon` looks for packs in `development_behavior_packs` and `development_resource_packs`, and in `behavior_packs` and `resource_packs` of the world, and finds from there whether a pack is a behavior or resource pack. A path is relative to the directory you run the command in, not to `-c`. A pack that is not enabled yet is added after the enabled packs, and when another version of it is enabled, the version is replaced in place.
 - Without these options, the commands open the prompts as before. When there is no terminal to show them in (such as in CI), they exit with a non-zero code instead of waiting for input.
+
+**Server status:**
+
+`status` shows the current state of a server and changes nothing.
+
+```bash
+bds-utils -c <path-to-server> status
+bds-utils -c <path-to-server> status --json
+```
+
+With `--json`, only JSON is written to stdout:
+
+```jsonc
+{
+  "serverPath": "/path/to/server",
+  "version": "1.26.71.1", // null if it was not installed with bds-updater or bds-utils
+  "world": {
+    // null if the server has no world yet
+    "folder": "Bedrock level",
+    "name": "Bedrock level",
+    "experiments": ["gametest"], // keys of the experiments turned on
+    "education": false,
+    "behaviorPacks": [
+      {
+        "uuid": "...",
+        "version": "1.0.0", // the version enabled in the world
+        // the version in the server folder: null if the pack is not found, as are name and path
+        "installedVersion": "1.0.0",
+        "name": "My Pack",
+        "path": "development_behavior_packs/my_pack",
+      },
+    ],
+    "resourcePacks": [],
+  },
+  "allowedModules": ["@minecraft/server"],
+}
+```
+
+The world is chosen in the same way as in the commands above (`--world`).
 
 **Shell completion:**
 

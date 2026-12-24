@@ -7,10 +7,19 @@ import { type BedrockServer, World } from '../server';
 const NO_WORLDS_MESSAGE = 'There are no worlds yet: start the server once to create one.';
 
 /**
- * 対象のワールドを決める。プロンプトは出さない
+ * 対象のワールドを決める。プロンプトは出さず、決めたワールドを表示する
  * @param name worlds/ の下のフォルダ名。省略すると server.properties の level-name のワールド
  */
 export function resolveWorld(server: BedrockServer, name?: string): World {
+  const world = findWorld(server, name);
+  console.log(
+    `${pc.green(figures.tick)} Target world: ${world.displayName} ${pc.dim(`(${path.relative(server.serverPath, world.worldPath)})`)}`,
+  );
+  return world;
+}
+
+/** `resolveWorld` と同じワールドを、何も表示せずに返す */
+export function findWorld(server: BedrockServer, name?: string): World {
   const worldName = name ?? server.properties.getValue<string>('level-name');
   if (worldName === undefined) throw new Error('Failed to load level-name from server.properties');
 
@@ -27,10 +36,6 @@ export function resolveWorld(server: BedrockServer, name?: string): World {
       ].join(' '),
     );
   }
-
-  console.log(
-    `${pc.green(figures.tick)} Target world: ${world.displayName} ${pc.dim(`(${path.relative(server.serverPath, world.worldPath)})`)}`,
-  );
   return world;
 }
 
